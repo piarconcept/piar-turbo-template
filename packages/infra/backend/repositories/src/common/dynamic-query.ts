@@ -18,15 +18,17 @@ interface DefaultSort {
 type ColumnMap = Record<string, string>;
 
 export function resolveListWindow(query: DynamicQuery): ListWindow {
-  const page = Number.isFinite(query.page) && query.page > 0 ? Math.floor(query.page) : 1;
+  const page = Number.isFinite(query.page) ? Math.max(1, Math.floor(query.page)) : 1;
   const rawLimit =
-    Number.isFinite(query.limit) && query.limit > 0 ? Math.floor(query.limit) : DEFAULT_LIST_LIMIT;
+    Number.isFinite(query.limit) && query.limit > 0
+      ? Math.max(1, Math.floor(query.limit))
+      : DEFAULT_LIST_LIMIT;
   const limit = Math.min(rawLimit, MAX_LIST_LIMIT);
 
   return {
     page,
     limit,
-    skip: (page - 1) * limit,
+    skip: Math.min((page - 1) * limit, Number.MAX_SAFE_INTEGER),
   };
 }
 
@@ -56,7 +58,7 @@ export function applyAllowedFilters<TEntity extends ObjectLiteral>(
   if (!filters) return;
 
   Object.entries(filters).forEach(([key, value]) => {
-    const column = allowedColumns[key];
+    const column = getAllowedColumn(allowedColumns, key);
     if (!column) return;
 
     const values = normalizeFilterValues(value);
@@ -83,7 +85,7 @@ export function applyAllowedSort<TEntity extends ObjectLiteral>(
   allowedColumns: ColumnMap,
   defaultSort: DefaultSort,
 ): void {
-  const requestedColumn = sort?.key ? allowedColumns[sort.key] : undefined;
+  const requestedColumn = sort?.key ? getAllowedColumn(allowedColumns, sort.key) : undefined;
   const column = requestedColumn ?? allowedColumns[defaultSort.key];
   if (!column) return;
 
@@ -111,4 +113,8 @@ function normalizeFilterValues(
 
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, (match) => `\\${match}`);
+}
+
+function getAllowedColumn(columns: ColumnMap, key: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(columns, key) ? columns[key] : undefined;
 }

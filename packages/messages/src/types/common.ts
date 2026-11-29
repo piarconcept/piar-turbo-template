@@ -27,6 +27,7 @@ export interface CommonMessages {
     submit: string;
     search: string;
     clear: string;
+    retry: string;
   };
 
   // Status
@@ -36,6 +37,7 @@ export interface CommonMessages {
     error: string;
     warning: string;
     info: string;
+    draftSaved: string;
   };
 
   // General
@@ -46,7 +48,12 @@ export interface CommonMessages {
     notAvailable: string;
     required: string;
     optional: string;
+    all: string;
+    noResults: string;
+    unsavedChanges: string;
   };
+
+  table: { actions: string };
 
   // Footer & Layout
   home: string;

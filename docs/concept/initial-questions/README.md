@@ -4,18 +4,9 @@
 
 These questions are the required first gate when this repository is used as a template for a new product.
 
-Before changing code, package names, app structure, database configuration, domains, product copy, or feature architecture, the AI agent must confirm the answers below. The goal is to replace template assumptions with the new project's identity and concept before implementation starts.
-
-## When The AI Must Ask These Questions
-
-Ask the initial questions before editing when any of these are true:
-
-- the repository still uses template identity such as `@piar`, `PIAR`, `Piar`, `Piar Concept`, `piar-turbo-template`, `piarconcept.com`, or `support@piarconcept.com`,
-- the user asks to start a new product, initialize the template, rename the project, build the first feature, or configure the repo,
-- `docs/concept/` does not yet contain enough product context to decide apps, database, auth, or feature scope,
-- the requested change would affect package names, app topology, database choice, authentication, deployment, domains, or environment variables.
-
-Do not ask these questions for a read-only explanation, a small documentation lookup, or a narrow bug fix that does not depend on product identity.
+Before initializing a product, replacing template identity, choosing its apps, changing database
+configuration, or starting product feature work, confirm unresolved requirements. Routine
+maintenance of the upstream template uses its existing identity and product defaults.
 
 ## Required Question Block
 
@@ -124,7 +115,7 @@ The AI should:
 3. Create or update product concept folders before implementation when the scope is non-trivial.
 4. Create the real app folders under `docs/concept/apps/` only after the app map is known.
 5. Produce a replacement plan for template identity before global renames.
-6. Create implementation waves in `docs/waves/` before multi-package feature work.
+6. Define acceptance criteria and follow the [feature architecture](../../features/creating-features-guide.md).
 7. Run the smallest relevant verification commands after edits.
 
 ## Terraform Profile Decision

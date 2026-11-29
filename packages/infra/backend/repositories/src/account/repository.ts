@@ -1,35 +1,40 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { AccountPort, AccountEntityProps, BusinessRuleViolationError } from '@piar/domain-models';
-import { Repository } from 'typeorm';
-import { AccountFactory } from './factory';
+import {
+  assertAnotherAdminExists,
+  ResourceAlreadyExistsError,
+  type AccountEntity,
+  type AccountId,
+  type AccountPort,
+  type AccountProfilePatch,
+} from '@piar/domain-models';
+import type { DynamicQuery, PaginatedResult } from '@piar/domain-dynamic-form';
 import * as bcrypt from 'bcryptjs';
-import { AccountOrmEntity } from './orm.entity';
-import { DynamicQuery, type PaginatedResult } from '@piar/domain-dynamic-form';
+import { Repository } from 'typeorm';
 import {
   applyAllowedFilters,
   applyAllowedSort,
   applyTextSearch,
   resolveListWindow,
 } from '../common/dynamic-query';
+import { AccountFactory } from './factory';
+import { AccountOrmEntity } from './orm.entity';
 
 @Injectable()
 export class AccountRepository implements AccountPort {
   constructor(
     @InjectRepository(AccountOrmEntity)
-    private readonly accountRepository: Repository<AccountOrmEntity>,
+    private readonly accounts: Repository<AccountOrmEntity>,
   ) {}
 
-  async list(query: DynamicQuery): Promise<PaginatedResult<AccountEntityProps>> {
+  async list(query: DynamicQuery): Promise<PaginatedResult<AccountEntity>> {
     const { skip, limit } = resolveListWindow(query);
-    const queryBuilder = this.accountRepository.createQueryBuilder('account');
+    const collection = this.accounts.createQueryBuilder('account');
 
-    applyTextSearch(queryBuilder, 'account', ['accountCode', 'email', 'role'], query.searchQuery);
-    applyAllowedFilters(queryBuilder, 'account', query.filters, {
-      role: 'role',
-    });
+    applyTextSearch(collection, 'account', ['accountCode', 'email', 'role'], query.searchQuery);
+    applyAllowedFilters(collection, 'account', query.filters, { role: 'role' });
     applyAllowedSort(
-      queryBuilder,
+      collection,
       'account',
       query.sort,
       {
@@ -42,147 +47,124 @@ export class AccountRepository implements AccountPort {
       { key: 'updatedAt', direction: 'DESC' },
     );
 
-    const [rows, total] = await queryBuilder.skip(skip).take(limit).getManyAndCount();
-
-    return {
-      rows: AccountFactory.toDomainList(rows),
-      total,
-    };
+    const [rows, total] = await collection
+      .addOrderBy('account.id', 'ASC')
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+    return { rows: rows.map(AccountFactory.toDomain), total };
   }
 
-  /**
-   * Get account by ID
-   */
-  async getById(id: string): Promise<AccountEntityProps | null> {
-    const account = await this.accountRepository.findOne({ where: { id } });
-    return account ? AccountFactory.toDomain(account) : null;
+  async getById(id: AccountId): Promise<AccountEntity | null> {
+    const row = await this.accounts.findOneBy({ id });
+    return row ? AccountFactory.toDomain(row) : null;
   }
 
-  /**
-   * Get account by account code
-   */
-  async getByAccountCode(accountCode: string): Promise<AccountEntityProps | null> {
-    const account = await this.accountRepository.findOne({ where: { accountCode } });
-    return account ? AccountFactory.toDomain(account) : null;
+  async getByAccountCode(accountCode: string): Promise<AccountEntity | null> {
+    const row = await this.accounts.findOneBy({ accountCode });
+    return row ? AccountFactory.toDomain(row) : null;
   }
 
-  /**
-   * Get account by email
-   */
-  async getByEmail(email: string): Promise<AccountEntityProps | null> {
-    const account = await this.accountRepository.findOne({ where: { email } });
-    return account ? AccountFactory.toDomain(account) : null;
+  async getByEmail(email: string): Promise<AccountEntity | null> {
+    const row = await this.accounts.findOneBy({ email });
+    return row ? AccountFactory.toDomain(row) : null;
   }
 
-  /**
-   * Compare password with stored hash
-   */
   async comparePassword(email: string, password: string): Promise<boolean> {
-    const account = await this.accountRepository.findOne({ where: { email } });
-    if (!account?.passwordHash) {
-      return false;
-    }
-    return bcrypt.compare(password, account.passwordHash);
+    const row = await this.accounts.findOne({
+      select: { passwordHash: true },
+      where: { email },
+    });
+    return row?.passwordHash ? bcrypt.compare(password, row.passwordHash) : false;
   }
 
-  async hasMultipleByRole(role: NonNullable<AccountEntityProps['role']>): Promise<boolean> {
-    const rows = await this.accountRepository
+  async create(account: AccountEntity, password?: string): Promise<AccountEntity> {
+    const passwordHash = password ? await bcrypt.hash(password, 10) : null;
+    return this.write(async (accounts) => {
+      const role = (await accounts.exists()) ? 'user' : 'admin';
+      await this.ensureUniqueProfile(accounts, account);
+      const row = await accounts.save(
+        accounts.create({
+          ...AccountFactory.fromDomain(account),
+          passwordHash,
+          role,
+        }),
+      );
+      return AccountFactory.toDomain(row);
+    });
+  }
+
+  async update(id: AccountId, patch: AccountProfilePatch): Promise<AccountEntity | null> {
+    return this.write(async (accounts) => {
+      const row = await accounts.findOneBy({ id });
+      if (!row) return null;
+
+      const account = AccountFactory.toDomain(row).withProfile(patch);
+      if (row.role === 'admin' && account.role !== 'admin') {
+        await this.requireAnotherAdmin(accounts, id);
+      }
+
+      await this.ensureUniqueProfile(accounts, account, row);
+      const updated = await accounts.save({ id, ...AccountFactory.fromDomain(account) });
+      return AccountFactory.toDomain({ ...row, ...updated });
+    });
+  }
+
+  async delete(id: AccountId): Promise<boolean> {
+    return this.write(async (accounts) => {
+      const row = await accounts.findOneBy({ id });
+      if (!row) return false;
+      if (row.role === 'admin') await this.requireAnotherAdmin(accounts, id);
+
+      await accounts.delete({ id });
+      return true;
+    });
+  }
+
+  private async write<T>(operation: (accounts: Repository<AccountOrmEntity>) => Promise<T>) {
+    return this.accounts.manager.transaction('READ COMMITTED', async (manager) => {
+      const accounts = manager.getRepository(AccountOrmEntity);
+      const driver = manager.connection.driver;
+      const { schema, tableName } = accounts.metadata;
+      const table = [schema, tableName]
+        .filter(Boolean)
+        .map((part) => driver.escape(part!))
+        .join('.');
+      // Serialize account writes, including the first registration. Reads can continue.
+      await manager.query(`LOCK TABLE ${table} IN SHARE ROW EXCLUSIVE MODE`);
+      return operation(accounts);
+    });
+  }
+
+  private async requireAnotherAdmin(accounts: Repository<AccountOrmEntity>, id: AccountId) {
+    const hasAnotherAdmin = await accounts
       .createQueryBuilder('account')
-      .select('account.id')
-      .where('account.role = :role', { role })
-      .take(2)
-      .getRawMany();
-
-    return rows.length > 1;
+      .where('account.role = :role AND account.id <> :id', { role: 'admin', id })
+      .getExists();
+    assertAnotherAdminExists(hasAnotherAdmin);
   }
 
-  /**
-   * Create new account
-   */
-  async create(entity: AccountEntityProps): Promise<AccountEntityProps> {
-    const hasExistingAccount = await this.hasAnyAccount();
-    const role: 'admin' | 'user' = hasExistingAccount ? 'user' : 'admin';
-    const passwordHash = entity.passwordHash
-      ? await bcrypt.hash(entity.passwordHash, 10)
-      : undefined;
-    const data = AccountFactory.fromDomain({ ...entity, role, passwordHash });
-    const created = await this.accountRepository.save(
-      this.accountRepository.create({
-        ...data,
-        id: undefined,
-      }),
-    );
-    return AccountFactory.toDomain(created);
-  }
-
-  /**
-   * Update existing account
-   */
-  async update(entity: AccountEntityProps): Promise<AccountEntityProps> {
-    const existing = await this.accountRepository.findOne({ where: { id: entity.id } });
-    const nextRole = entity.role ?? existing?.role;
-    if (existing?.role === 'admin' && nextRole !== 'admin') {
-      await this.ensureAtLeastOneAdminRemains();
-    }
-
-    const data = AccountFactory.fromDomain(entity);
-    const updated = await this.accountRepository.save(data);
-    return AccountFactory.toDomain(updated);
-  }
-
-  /**
-   * Upsert (update or create)
-   */
-  async upsert(entity: AccountEntityProps): Promise<AccountEntityProps> {
-    const existing = entity.id
-      ? await this.accountRepository.findOne({ where: { id: entity.id } })
-      : null;
-    const hasExistingAccount = existing ? true : await this.hasAnyAccount();
-    const existingRole: AccountEntityProps['role'] =
-      existing?.role === 'admin' || existing?.role === 'user' ? existing.role : undefined;
-    const role: AccountEntityProps['role'] = hasExistingAccount
-      ? (entity.role ?? existingRole)
-      : 'admin';
-
-    if (existing?.role === 'admin' && role !== 'admin') {
-      await this.ensureAtLeastOneAdminRemains();
-    }
-
-    const data = AccountFactory.fromDomain({ ...entity, role });
-    const upserted = await this.accountRepository.save(data);
-    return AccountFactory.toDomain(upserted);
-  }
-
-  /**
-   * Delete account by ID
-   */
-  async delete(id: string): Promise<void> {
-    const existing = await this.accountRepository.findOne({ where: { id } });
-    if (existing?.role === 'admin') {
-      await this.ensureAtLeastOneAdminRemains();
-    }
-
-    await this.accountRepository.delete({ id });
-  }
-
-  private async ensureAtLeastOneAdminRemains(): Promise<void> {
-    const hasAnotherAdmin = await this.hasMultipleByRole('admin');
-    if (!hasAnotherAdmin) {
-      throw new BusinessRuleViolationError(
-        'last_admin',
-        'At least one admin account is required',
-        'account_last_admin_required',
+  private async ensureUniqueProfile(
+    accounts: Repository<AccountOrmEntity>,
+    account: AccountEntity,
+    previous?: AccountOrmEntity,
+  ): Promise<void> {
+    if (
+      account.accountCode !== previous?.accountCode &&
+      (await accounts.existsBy({ accountCode: account.accountCode }))
+    ) {
+      throw new ResourceAlreadyExistsError(
+        'Account code',
+        account.accountCode,
+        'account_code_exists',
       );
     }
-  }
-
-  private async hasAnyAccount(): Promise<boolean> {
-    const row = await this.accountRepository
-      .createQueryBuilder('account')
-      .select('account.id')
-      .take(1)
-      .getRawOne();
-
-    return Boolean(row);
+    if (
+      account.email &&
+      account.email !== previous?.email &&
+      (await accounts.existsBy({ email: account.email }))
+    ) {
+      throw new ResourceAlreadyExistsError('Account email', account.email, 'account_email_exists');
+    }
   }
 }

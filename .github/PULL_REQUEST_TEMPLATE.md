@@ -1,16 +1,8 @@
 ## Summary
 
-## Changes
+What changes for the user or maintainer? Link the owning guide when a contract or workflow changes.
 
--
+## Verification
 
-## Testing
-
-- [ ] pnpm clean
-- [ ] Targeted checks documented if `pnpm clean` was not practical
-
-## Checklist
-
-- [ ] Docs updated (if needed)
-- [ ] Wave plan linked or not needed for this change
-- [ ] No breaking changes without documentation
+List the checks run, including `pnpm clean` or the reason it could not finish. Describe any
+database, configuration, or rollout implications.

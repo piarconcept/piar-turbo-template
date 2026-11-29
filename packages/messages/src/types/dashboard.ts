@@ -17,6 +17,11 @@ export interface DashboardMessages {
     dynamicPages: string;
     modules: string;
   };
+  accounts: {
+    editTitle: string;
+    selfDeleteNotice: string;
+    confirmDelete: string;
+  };
   stats: {
     users: string;
     content: string;

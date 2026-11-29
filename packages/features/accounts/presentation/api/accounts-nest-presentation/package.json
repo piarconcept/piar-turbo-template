@@ -1,0 +1,35 @@
+{
+  "name": "@piar/accounts-nest-presentation",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
+  },
+  "dependencies": {
+    "@piar/accounts-repository": "workspace:*",
+    "@piar/accounts-use-cases": "workspace:*",
+    "@piar/domain-models": "workspace:*",
+    "@piar/nest-accounts-infrastructure-nest-adapter": "workspace:*",
+    "@piar/infra-backend-common-security": "workspace:*",
+    "@nestjs/common": "^11.0.16",
+    "@nestjs/swagger": "^11.4.7",
+    "class-validator": "0.15.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9",
+    "@vitest/coverage-v8": "^2.1.9"
+  }
+}

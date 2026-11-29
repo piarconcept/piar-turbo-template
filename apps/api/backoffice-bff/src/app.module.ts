@@ -2,16 +2,15 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { minutes, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AccountsModule } from '@piar/accounts-api';
+import { AccountsNestPresentationModule } from '@piar/accounts-nest-presentation';
 import { AuthModule } from '@piar/auth-api';
 import { ContactSubmissionModule } from '@piar/contact-api';
-import { AccountPort, ContactSubmissionPort, DynamicPagePort } from '@piar/domain-models';
+import { ContactSubmissionPort, DynamicPagePort } from '@piar/domain-models';
 import { DynamicPageModule } from '@piar/dynamic-page-api';
 import { HealthModule } from '@piar/health-api';
 import { ApplicationErrorFilter, GlobalExceptionFilter } from '@piar/infra-backend-common-error';
 import { TypeormModule } from '@piar/infra-backend-common-typeorm';
 import {
-  AccountRepository,
   AccountRepositoryProviderModule,
   ContactSubmissionRepository,
   ContactSubmissionRepositoryProviderModule,
@@ -39,12 +38,7 @@ const ENV_FILE = '.env';
     // Modules
     HealthModule.register(),
     TypeormModule.forRoot(),
-    AuthModule.register({
-      accountPort: {
-        provide: AccountPort,
-        useClass: AccountRepository,
-      },
-    }),
+    AuthModule.register([AccountRepositoryProviderModule]),
     ContactSubmissionModule.register({
       contactSubmissionPort: {
         provide: ContactSubmissionPort,
@@ -57,21 +51,10 @@ const ENV_FILE = '.env';
         useClass: DynamicPageRepository,
       },
     }),
-    AccountsModule.register({
-      accountPort: {
-        provide: AccountPort,
-        useClass: AccountRepository,
-      },
-    }),
-    SearchModule.register({
-      accountPort: {
-        provide: AccountPort,
-        useClass: AccountRepository,
-      },
-    }),
+    AccountsNestPresentationModule.register([AccountRepositoryProviderModule]),
+    SearchModule.register([AccountRepositoryProviderModule]),
 
     // Providers
-    AccountRepositoryProviderModule,
     ContactSubmissionRepositoryProviderModule,
     DynamicPageRepositoryProviderModule,
   ],

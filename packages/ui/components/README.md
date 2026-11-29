@@ -361,8 +361,8 @@ You can customize components using the `className` prop:
 
 ## Related Documentation
 
-- [Creating Packages Guide](../../../docs/features/creating-packages.md)
-- [Tailwind v4 Implementation](../../../docs/features/tailwind-v4-implementation.md)
+- [Feature architecture](../../../docs/features/creating-features-guide.md)
+- [Shared UI and styling](../../../docs/features/ui-components-atomic-design.md)
 
 ## Last Updated
 

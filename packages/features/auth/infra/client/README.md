@@ -113,6 +113,6 @@ pnpm --filter @piar/auth-infra-client dev
 
 ## Related Documentation
 
-- [Auth Configuration](../configuration/README.md)
-- [Auth API](../api/README.md)
-- [Auth Backend Infrastructure](../infra/backend/README.md)
+- [Auth Configuration](../../configuration/README.md)
+- [Auth API](../../api/README.md)
+- [Auth Backend Infrastructure](../backend/README.md)

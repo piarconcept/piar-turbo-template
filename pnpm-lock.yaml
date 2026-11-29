@@ -110,9 +110,9 @@ importers:
       '@nestjs/throttler':
         specifier: 6.7.1
         version: 6.7.1(@nestjs/common@11.1.18(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.18)(reflect-metadata@0.2.2)
-      '@piar/accounts-api':
+      '@piar/accounts-nest-presentation':
         specifier: workspace:*
-        version: link:../../../packages/features/accounts/api
+        version: link:../../../packages/features/accounts/presentation/api/accounts-nest-presentation
       '@piar/auth-api':
         specifier: workspace:*
         version: link:../../../packages/features/auth/api
@@ -301,6 +301,9 @@ importers:
 
   apps/client/backoffice:
     dependencies:
+      '@piar/accounts-react-presentation':
+        specifier: workspace:*
+        version: link:../../../packages/features/accounts/presentation/client/accounts-react-presentation
       '@piar/auth-infra-client':
         specifier: workspace:*
         version: link:../../../packages/features/auth/infra/client
@@ -337,6 +340,9 @@ importers:
       '@piar/messages':
         specifier: workspace:*
         version: link:../../../packages/messages
+      '@piar/react-accounts-repository-adapter':
+        specifier: workspace:*
+        version: link:../../../packages/features/accounts/infrastructure/react-accounts-repository-adapter
       '@piar/ui-components':
         specifier: workspace:*
         version: link:../../../packages/ui/components
@@ -546,7 +552,7 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@24.13.3)(@vitest/ui@2.1.9)(happy-dom@20.3.9)(jsdom@27.4.0)(lightningcss@1.30.2)(terser@5.46.0)
 
-  packages/features/accounts/api:
+  packages/features/accounts/infrastructure/nest-accounts-infrastructure-nest-adapter:
     dependencies:
       '@nestjs/common':
         specifier: 11.1.18
@@ -554,40 +560,153 @@ importers:
       '@nestjs/core':
         specifier: 11.1.18
         version: 11.1.18(@nestjs/common@11.1.18(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.1.18)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@piar/accounts-repository':
+        specifier: workspace:*
+        version: link:../../repository
       '@piar/domain-models':
         specifier: workspace:*
-        version: link:../../../domain/models
+        version: link:../../../../domain/models
       '@piar/infra-backend-common-security':
         specifier: workspace:*
-        version: link:../../../infra/backend/common/security
-      class-validator:
-        specifier: 0.15.1
-        version: 0.15.1
+        version: link:../../../../infra/backend/common/security
     devDependencies:
-      '@nestjs/swagger':
-        specifier: ^11.4.7
-        version: 11.4.7(@nestjs/common@11.1.18(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.18)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)
-      '@nestjs/testing':
-        specifier: 11.1.18
-        version: 11.1.18(@nestjs/common@11.1.18(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.18)(@nestjs/platform-express@11.1.18)
-      '@types/express':
-        specifier: ^5.0.0
-        version: 5.0.6
-      '@types/node':
-        specifier: ^24.13.3
-        version: 24.13.3
       '@vitest/coverage-v8':
         specifier: ^2.1.9
         version: 2.1.9(vitest@2.1.9)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
-      typescript-eslint:
-        specifier: ^8.31.1
-        version: 8.53.0(eslint@9.39.2(jiti@2.6.1))(typescript@5.9.3)
       vitest:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@24.13.3)(@vitest/ui@2.1.9)(happy-dom@20.3.9)(jsdom@27.4.0)(lightningcss@1.30.2)(terser@5.46.0)
+
+  packages/features/accounts/infrastructure/react-accounts-repository-adapter:
+    dependencies:
+      '@piar/accounts-repository':
+        specifier: workspace:*
+        version: link:../../repository
+      '@piar/infra-client-common-http':
+        specifier: workspace:*
+        version: link:../../../../infra/client/common/http
+      '@piar/infra-client-dynamic-table':
+        specifier: workspace:*
+        version: link:../../../../infra/client/dynamic-table
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: ^2.1.9
+        version: 2.1.9(vitest@2.1.9)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@24.13.3)(@vitest/ui@2.1.9)(happy-dom@20.3.9)(jsdom@27.4.0)(lightningcss@1.30.2)(terser@5.46.0)
+
+  packages/features/accounts/presentation/api/accounts-nest-presentation:
+    dependencies:
+      '@nestjs/common':
+        specifier: 11.1.18
+        version: 11.1.18(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/swagger':
+        specifier: ^11.4.7
+        version: 11.4.7(@nestjs/common@11.1.18(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.18)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)
+      '@piar/accounts-repository':
+        specifier: workspace:*
+        version: link:../../../repository
+      '@piar/accounts-use-cases':
+        specifier: workspace:*
+        version: link:../accounts-use-cases
+      '@piar/domain-models':
+        specifier: workspace:*
+        version: link:../../../../../domain/models
+      '@piar/infra-backend-common-security':
+        specifier: workspace:*
+        version: link:../../../../../infra/backend/common/security
+      '@piar/nest-accounts-infrastructure-nest-adapter':
+        specifier: workspace:*
+        version: link:../../../infrastructure/nest-accounts-infrastructure-nest-adapter
+      class-validator:
+        specifier: 0.15.1
+        version: 0.15.1
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: ^2.1.9
+        version: 2.1.9(vitest@2.1.9)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@24.13.3)(@vitest/ui@2.1.9)(happy-dom@20.3.9)(jsdom@27.4.0)(lightningcss@1.30.2)(terser@5.46.0)
+
+  packages/features/accounts/presentation/api/accounts-use-cases:
+    dependencies:
+      '@piar/accounts-repository':
+        specifier: workspace:*
+        version: link:../../../repository
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: ^2.1.9
+        version: 2.1.9(vitest@2.1.9)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@24.13.3)(@vitest/ui@2.1.9)(happy-dom@20.3.9)(jsdom@27.4.0)(lightningcss@1.30.2)(terser@5.46.0)
+
+  packages/features/accounts/presentation/client/accounts-react-presentation:
+    dependencies:
+      '@piar/accounts-repository':
+        specifier: workspace:*
+        version: link:../../../repository
+      '@piar/domain-dynamic-form':
+        specifier: workspace:*
+        version: link:../../../../../domain/dynamic-form
+      '@piar/domain-fields':
+        specifier: workspace:*
+        version: link:../../../../../domain/fields
+      '@piar/infra-client-common-http':
+        specifier: workspace:*
+        version: link:../../../../../infra/client/common/http
+      '@piar/infra-client-dynamic-form':
+        specifier: workspace:*
+        version: link:../../../../../infra/client/dynamic-form
+      '@piar/messages':
+        specifier: workspace:*
+        version: link:../../../../../messages
+      '@piar/ui-components':
+        specifier: workspace:*
+        version: link:../../../../../ui/components
+      lucide-react:
+        specifier: ^0.562.0
+        version: 0.562.0(react@19.1.0)
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.2.8
+      '@vitest/coverage-v8':
+        specifier: ^2.1.9
+        version: 2.1.9(vitest@2.1.9)
+      react:
+        specifier: 19.1.0
+        version: 19.1.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.9
+        version: 2.1.9(@types/node@24.13.3)(@vitest/ui@2.1.9)(happy-dom@20.3.9)(jsdom@27.4.0)(lightningcss@1.30.2)(terser@5.46.0)
+
+  packages/features/accounts/repository:
+    dependencies:
+      '@piar/domain-models':
+        specifier: workspace:*
+        version: link:../../../domain/models
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/features/auth/api:
     dependencies:

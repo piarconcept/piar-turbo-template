@@ -1,3 +1,4 @@
+import type { AccountRole } from '@piar/domain-models';
 import {
   Column,
   CreateDateColumn,
@@ -15,13 +16,13 @@ export class AccountOrmEntity {
   accountCode!: string;
 
   @Column({ type: 'text', unique: true, nullable: true })
-  email!: string;
+  email!: string | null;
+
+  @Column({ type: 'text', nullable: true, select: false })
+  passwordHash!: string | null;
 
   @Column({ type: 'text', nullable: true })
-  passwordHash!: string;
-
-  @Column({ type: 'text', nullable: true })
-  role!: string;
+  role!: AccountRole | null;
 
   @CreateDateColumn()
   createdAt!: Date;

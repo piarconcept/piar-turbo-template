@@ -8,12 +8,6 @@
     }
   ],
   "packages": {
-    "apps/api/backoffice-bff": {
-      "kind": "risk-gap",
-      "reason": "The backoffice BFF still lacks automated tests.",
-      "risk": "Nest module wiring, authentication flows, and endpoint contracts can regress without a fast signal.",
-      "mitigation": "Verify still runs reproducible install, build, typecheck, format check, and lint in an isolated copy."
-    },
     "apps/api/web-bff": {
       "kind": "risk-gap",
       "reason": "The web BFF still lacks automated tests.",
@@ -31,6 +25,10 @@
       "reason": "The web Next.js app has no automated test suite yet.",
       "risk": "Page integration, metadata handling, and UI regressions can ship without detection.",
       "mitigation": "Verify still checks buildability, types, formatting, and linting while the gap remains documented."
+    },
+    "packages/features/accounts/repository": {
+      "kind": "exception",
+      "reason": "The Account repository contract contains shared types and a static injection token. Adapter and HTTP tests cover implementations."
     },
     "packages/features/auth/infra/client": {
       "kind": "risk-gap",
@@ -85,12 +83,6 @@
       "reason": "The shared TypeORM infrastructure package has no automated tests yet.",
       "risk": "Database configuration and persistence helpers can regress without package-level checks.",
       "mitigation": "Verify still enforces build, typecheck, format check, and lint."
-    },
-    "packages/infra/backend/repositories": {
-      "kind": "risk-gap",
-      "reason": "The repository package has runtime persistence behavior but no tests yet.",
-      "risk": "Repository contracts and query behavior can break without detection.",
-      "mitigation": "Verify still checks install, build, typecheck, format check, and lint for the package."
     },
     "packages/infra/client/common/error": {
       "kind": "risk-gap",

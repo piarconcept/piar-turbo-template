@@ -23,6 +23,7 @@ export const common: CommonMessages = {
     submit: 'Submit',
     search: 'Search',
     clear: 'Clear',
+    retry: 'Retry',
   },
   status: {
     loading: 'Loading...',
@@ -30,6 +31,7 @@ export const common: CommonMessages = {
     error: 'Error',
     warning: 'Warning',
     info: 'Information',
+    draftSaved: 'Draft saved',
   },
   general: {
     yes: 'Yes',
@@ -38,7 +40,11 @@ export const common: CommonMessages = {
     notAvailable: 'Not available',
     required: 'Required',
     optional: 'Optional',
+    all: 'All',
+    noResults: 'No results.',
+    unsavedChanges: 'You have unsaved changes. Leave without saving?',
   },
+  table: { actions: 'Actions' },
   home: 'Home',
   aboutUs: 'About us',
   contact: 'Contact',
