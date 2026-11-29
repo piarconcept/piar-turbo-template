@@ -43,7 +43,7 @@ An app should own a workflow only when that workflow naturally belongs to its au
 - Delayed, scheduled, or retryable work belongs in a worker-like app only if the product needs that execution model.
 - External provider behavior belongs in an integration-like surface only if the product needs that provider.
 
-When a feature spans apps, document the split here first, then turn it into implementation waves.
+When a feature spans apps, document the split here first, then agree on acceptance criteria for each surface.
 
 ## Example App
 

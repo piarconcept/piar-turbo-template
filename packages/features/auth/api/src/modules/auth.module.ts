@@ -1,4 +1,4 @@
-import { DynamicModule, Module, Provider } from '@nestjs/common';
+import { DynamicModule, Module, ModuleMetadata } from '@nestjs/common';
 import { AuthRepository } from '@piar/auth-infra-backend';
 import { JwtTokenService, SecurityModule } from '@piar/infra-backend-common-security';
 import { AuthController } from '../controllers/auth.controller';
@@ -17,18 +17,15 @@ import {
 import { AccountPort } from '@piar/domain-models';
 import { resolveJwtSecret } from '../security/resolve-jwt-secret';
 
-export interface AuthModuleOptions {
-  accountPort: Provider<AccountPort>;
-}
-
 @Module({
   controllers: [AuthController],
 })
 export class AuthModule {
-  static register(options: AuthModuleOptions): DynamicModule {
+  static register(imports: ModuleMetadata['imports']): DynamicModule {
     return {
       module: AuthModule,
       imports: [
+        ...(imports ?? []),
         SecurityModule.register({
           secret: resolveJwtSecret(),
           expiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
@@ -66,7 +63,6 @@ export class AuthModule {
           useFactory: (repository: AuthRepository) => new UpdateUserRoleUseCaseExecuter(repository),
           inject: [AuthRepository],
         },
-        options.accountPort,
       ],
       exports: [],
     };

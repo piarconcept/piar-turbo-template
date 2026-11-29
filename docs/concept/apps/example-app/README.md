@@ -4,7 +4,7 @@
 
 This folder is only an example of how to document an app once the concept has discovered that the app is needed.
 
-Do not treat `example-app` as part of the product. Do not implement it. Do not copy its name into implementation waves. Replace it with real app folders only after answering the concept questions in `docs/concept/apps/README.md`.
+Do not treat `example-app` as part of the product. Do not implement it. Replace it with real app folders only after answering the concept questions in `docs/concept/apps/README.md`.
 
 ## Purpose
 

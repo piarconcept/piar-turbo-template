@@ -71,26 +71,6 @@ export const accountEntityFieldsConfig: EntityFieldsConfig<AccountEntityProps> =
       },
     },
     {
-      key: 'passwordHash',
-      type: FieldType.String,
-      label: 'Password Hash',
-      description: 'Hashed password (internal)',
-      required: false,
-      editable: false,
-      visible: false,
-      ui: {
-        component: 'hidden',
-      },
-      permissions: {
-        view: [],
-        edit: [],
-      },
-      metadata: {
-        internal: true,
-        sensitive: true,
-      },
-    },
-    {
       key: 'role',
       type: FieldType.Select,
       label: 'Role',
@@ -131,15 +111,6 @@ export const accountEntityFieldsConfig: EntityFieldsConfig<AccountEntityProps> =
       fields: ['accountCode', 'email', 'role'],
       collapsible: false,
       order: 1,
-    },
-    {
-      id: 'security',
-      label: 'Security',
-      description: 'Security and authentication settings',
-      fields: ['passwordHash'],
-      collapsible: true,
-      defaultCollapsed: true,
-      order: 2,
     },
     // Include metadata group from base
     ...(baseEntityFieldsConfig.groups || []),

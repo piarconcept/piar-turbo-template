@@ -13,7 +13,6 @@ import type {
 } from '@piar/auth-configuration';
 import {
   AccountEntity,
-  BusinessRuleViolationError,
   ForbiddenError,
   InvalidCredentialsError,
   ResourceAlreadyExistsError,
@@ -78,11 +77,9 @@ export class AuthRepository implements IAuthRepository {
         'invalid_credentials',
       );
     }
-    const accountEntity = new AccountEntity(account);
-    accountEntity.passwordHash = undefined;
     return {
-      account: accountEntity,
-      session: this.createSession(accountEntity, payload.rememberMe),
+      account,
+      session: this.createSession(account, payload.rememberMe),
     };
   }
 
@@ -119,10 +116,7 @@ export class AuthRepository implements IAuthRepository {
       throw new NotFoundError('User', decoded.accountId, 'user_not_found');
     }
 
-    const accountEntity = new AccountEntity(account);
-    accountEntity.passwordHash = undefined;
-
-    return this.createSession(accountEntity, true);
+    return this.createSession(account, true);
   }
 
   async register(payload: RegisterRequest): Promise<RegisterResponse> {
@@ -141,17 +135,11 @@ export class AuthRepository implements IAuthRepository {
       );
     }
 
-    const created = await this.accountPort.create({
-      id: '',
-      accountCode: payload.accountCode,
-      email: payload.email,
-      passwordHash: payload.password,
-      role: 'user',
-    });
-
-    const accountEntity = new AccountEntity(created);
-    accountEntity.passwordHash = undefined;
-    return { account: accountEntity };
+    const account = await this.accountPort.create(
+      new AccountEntity({ id: '', accountCode: payload.accountCode, email: payload.email }),
+      payload.password,
+    );
+    return { account };
   }
 
   async forgotPassword(payload: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
@@ -168,30 +156,16 @@ export class AuthRepository implements IAuthRepository {
       throw new ForbiddenError('Authenticated administrator context is required');
     }
 
-    const account = await this.accountPort.getById(payload.userId);
+    if (payload.userId === payload.actorAccountId && payload.role !== 'admin') {
+      throw new ForbiddenError('Administrators cannot demote their own account');
+    }
 
+    const account = await this.accountPort.update(payload.userId, { role: payload.role });
     if (!account) {
       throw new NotFoundError('User', payload.userId, 'user_not_found');
     }
 
-    if (account.role === 'admin' && payload.role !== 'admin') {
-      if (account.id === payload.actorAccountId) {
-        throw new ForbiddenError('Administrators cannot demote their own account');
-      }
-
-      const hasAnotherAdmin = await this.accountPort.hasMultipleByRole('admin');
-      if (!hasAnotherAdmin) {
-        throw new BusinessRuleViolationError(
-          'last_admin',
-          'The last administrator cannot be demoted',
-        );
-      }
-    }
-
-    account.role = payload.role;
-    const updated = await this.accountPort.update(account);
-
-    return { account: new AccountEntity(updated) };
+    return { account };
   }
 
   private createSession(account: AccountEntity, rememberMe = false): AuthSession {

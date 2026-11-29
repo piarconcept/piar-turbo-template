@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   headers,
   reactStrictMode: true,
   transpilePackages: [
+    '@piar/accounts-react-presentation',
+    '@piar/react-accounts-repository-adapter',
     '@piar/layout',
     '@piar/messages',
     '@piar/coming-soon',

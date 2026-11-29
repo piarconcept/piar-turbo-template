@@ -2,90 +2,36 @@
 
 import { useSession } from 'next-auth/react';
 import { useLocale } from 'next-intl';
+import { AccountsListView } from '@piar/accounts-react-presentation';
 import type { SupportedLanguage } from '@piar/messages';
-import { User } from 'lucide-react';
-import { Container, Text } from '@piar/ui-components';
-import { accountEntityFieldsConfig } from '@piar/domain-fields';
-import { DynamicTable, type FilterDefinition } from '@piar/infra-client-dynamic-form';
-import { useDynamicTableResource } from '@/hooks/useDynamicTableResource';
+import type { DynamicQuery } from '@piar/domain-dynamic-form';
+import { useAccountsRepository } from '@/hooks/useAccountsRepository';
+import { useDynamicTableQuery } from '@/hooks/useDynamicTableQuery';
 import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
+
+const initialQuery: DynamicQuery = {
+  page: 1,
+  limit: 10,
+  filters: {},
+  sort: { key: 'accountCode', direction: 'asc' },
+};
 
 export default function AccountsPage() {
   const { data: session, status } = useSession();
-
+  const repository = useAccountsRepository(session?.accessToken);
   const locale = useLocale() as SupportedLanguage;
-  const { t, tCommon, tDashboard } = useBackofficeTranslations();
-
-  const { query, onQueryChange, rows, total, loading, error, refetch } = useDynamicTableResource({
-    path: '/accounts',
-    accessToken: session?.accessToken,
-    initialQuery: {
-      page: 1,
-      limit: 10,
-      filters: {},
-      sort: { key: 'accountCode', direction: 'asc' },
-    },
-  });
-
-  const filters: FilterDefinition[] = [
-    {
-      key: 'role',
-      label: 'fields.account.role.label',
-      type: 'select',
-      options: [
-        { value: 'admin', label: t('options.account.role.admin.label') },
-        { value: 'user', label: t('options.account.role.user.label') },
-      ],
-    },
-  ];
-
-  const normalizedRows = rows.map((row) => {
-    const roleValue = row.role as string | undefined;
-    return {
-      ...row,
-      role: roleValue ? t(`options.account.role.${roleValue}.label`) : row.role,
-    };
-  });
-
-  const resolvedErrorMessage = (() => {
-    if (!error) return null;
-    try {
-      return tCommon(error.i18nKey ?? 'server_error');
-    } catch {
-      return error.message;
-    }
-  })();
+  const { t } = useBackofficeTranslations();
+  const { query, onQueryChange } = useDynamicTableQuery(initialQuery);
 
   return (
-    <Container className="py-8 px-0" padding="none">
-      <div className="mb-4 flex items-center gap-3">
-        <User className="h-8 w-8 text-[var(--color-secondary)]" />
-        <Text as="h1" variant="h2">
-          {tDashboard('nav.accounts')}
-        </Text>
-      </div>
-
-      <DynamicTable
-        config={accountEntityFieldsConfig}
-        locale={locale}
-        columns={[
-          { key: 'accountCode', label: 'fields.account.accountCode.label' },
-          { key: 'email', label: 'fields.account.email.label' },
-          { key: 'role', label: 'fields.account.role.label' },
-          { key: 'updatedAt', label: 'fields.base.updatedAt.label' },
-        ]}
-        rows={normalizedRows}
-        total={total}
-        query={query}
-        loading={loading || status === 'loading'}
-        error={resolvedErrorMessage}
-        onRetry={refetch}
-        searchKeys={['accountCode', 'email']}
-        filters={filters}
-        t={t}
-        onQueryChange={onQueryChange}
-        rowActions={(row) => [{ label: tCommon('actions.edit'), href: `/accounts/${row.id}` }]}
-      />
-    </Container>
+    <AccountsListView
+      repository={repository}
+      sessionLoading={status === 'loading'}
+      locale={locale}
+      query={query}
+      onQueryChange={onQueryChange}
+      accountHref={(id) => `/${locale}/accounts/${id}`}
+      t={t}
+    />
   );
 }

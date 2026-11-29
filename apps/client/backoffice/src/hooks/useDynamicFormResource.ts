@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { HttpClientError } from '@piar/infra-client-common-http';
-import { HttpClient } from '@piar/infra-client-common-http';
+import { HttpClient, readHttpClientError } from '@piar/infra-client-common-http';
 
 export interface UseDynamicFormResourceOptions<_TEntity> {
   /** Resource path in BFF, e.g. `/clients` */
@@ -13,18 +13,6 @@ export interface UseDynamicFormResourceOptions<_TEntity> {
   baseUrl?: string;
   /** ID of the entity to fetch in edit mode (optional) */
   id?: string;
-}
-
-function parseHttpClientError(e: unknown): HttpClientError | null {
-  const message = e instanceof Error ? e.message : String(e);
-
-  try {
-    const parsed = JSON.parse(message) as HttpClientError;
-    if (parsed && typeof parsed === 'object' && 'i18nKey' in parsed) return parsed;
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 export function useDynamicFormResource<TEntity>({
@@ -62,13 +50,7 @@ export function useDynamicFormResource<TEntity>({
       setEntity(result);
       return result;
     } catch (e) {
-      const parsed = parseHttpClientError(e);
-      setError(
-        parsed ?? {
-          i18nKey: 'server_error',
-          message: e instanceof Error ? e.message : String(e),
-        },
-      );
+      setError(readHttpClientError(e));
       return null;
     } finally {
       setLoading(false);
@@ -85,13 +67,7 @@ export function useDynamicFormResource<TEntity>({
       try {
         return await http.post<TEntity>(path, payload);
       } catch (e) {
-        const parsed = parseHttpClientError(e);
-        setError(
-          parsed ?? {
-            i18nKey: 'server_error',
-            message: e instanceof Error ? e.message : String(e),
-          },
-        );
+        setError(readHttpClientError(e));
         return null;
       } finally {
         setLoading(false);
@@ -110,13 +86,7 @@ export function useDynamicFormResource<TEntity>({
       try {
         return await http.patch<TEntity>(`${path}/${id}`, payload);
       } catch (e) {
-        const parsed = parseHttpClientError(e);
-        setError(
-          parsed ?? {
-            i18nKey: 'server_error',
-            message: e instanceof Error ? e.message : String(e),
-          },
-        );
+        setError(readHttpClientError(e));
         return null;
       } finally {
         setLoading(false);
@@ -136,13 +106,7 @@ export function useDynamicFormResource<TEntity>({
         await http.delete(`${path}/${id}`);
         return true;
       } catch (e) {
-        const parsed = parseHttpClientError(e);
-        setError(
-          parsed ?? {
-            i18nKey: 'server_error',
-            message: e instanceof Error ? e.message : String(e),
-          },
-        );
+        setError(readHttpClientError(e));
         return null;
       } finally {
         setLoading(false);

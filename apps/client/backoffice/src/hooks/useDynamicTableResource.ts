@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useDynamicTableQuery } from './useDynamicTableQuery';
 import type { DynamicQuery, PaginatedResult } from '@piar/domain-dynamic-form';
 import type { HttpClientError } from '@piar/infra-client-common-http';
-import { HttpClient } from '@piar/infra-client-common-http';
+import { HttpClient, readHttpClientError } from '@piar/infra-client-common-http';
 
 export interface UseDynamicTableResourceOptions<_TEntity> {
   /** Resource path in BFF, e.g. `/clients` */
@@ -15,18 +15,6 @@ export interface UseDynamicTableResourceOptions<_TEntity> {
   baseUrl?: string;
   /** Default query for the table */
   initialQuery?: DynamicQuery;
-}
-
-function parseHttpClientError(e: unknown): HttpClientError | null {
-  const message = e instanceof Error ? e.message : String(e);
-
-  try {
-    const parsed = JSON.parse(message) as HttpClientError;
-    if (parsed && typeof parsed === 'object' && 'i18nKey' in parsed) return parsed;
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -119,10 +107,6 @@ export function useDynamicTableResource<TEntity>({
   baseUrl: baseUrlProp,
   initialQuery,
 }: UseDynamicTableResourceOptions<TEntity>) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
   const envBaseUrl = process.env.NEXT_PUBLIC_BACKOFFICE_BFF_URL;
   const runtimeBaseUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
   const localFallback = process.env.NODE_ENV !== 'production' ? 'http://localhost:5050' : undefined;
@@ -137,18 +121,7 @@ export function useDynamicTableResource<TEntity>({
     return client;
   }, [baseUrl, accessToken]);
 
-  const defaults: DynamicQuery = useMemo(
-    () =>
-      initialQuery ?? {
-        page: 1,
-        limit: 10,
-        filters: {},
-      },
-    [initialQuery],
-  );
-
-  // Parse query from URL on mount and when URL changes
-  const query = useMemo(() => parseQueryFromUrl(searchParams, defaults), [searchParams, defaults]);
+  const { query, onQueryChange } = useDynamicTableQuery(initialQuery);
 
   const [data, setData] = useState<PaginatedResult<TEntity>>({ rows: [], total: 0 });
   const [loading, setLoading] = useState(false);
@@ -180,13 +153,7 @@ export function useDynamicTableResource<TEntity>({
         const res = await client.list(query);
         setData(res);
       } catch (e) {
-        const parsed = parseHttpClientError(e);
-        setError(
-          parsed ?? {
-            i18nKey: 'server_error',
-            message: e instanceof Error ? e.message : String(e),
-          },
-        );
+        setError(readHttpClientError(e));
         setData({ rows: [], total: 0 });
       } finally {
         setLoading(false);
@@ -196,21 +163,6 @@ export function useDynamicTableResource<TEntity>({
 
     void fetchData();
   }, [query, accessToken, http, path, refetchVersion]);
-
-  // Update URL when query changes
-  const onQueryChange = useCallback(
-    (next: DynamicQuery) => {
-      const params = buildUrlParams(next, defaults);
-      const paramsString = params.toString();
-
-      // Build new URL with current pathname and new query params
-      const newUrl = paramsString ? `${pathname}?${paramsString}` : pathname;
-
-      // Use router.push to update URL without full page reload
-      router.push(newUrl, { scroll: false });
-    },
-    [router, defaults, pathname],
-  );
 
   // Manual refetch function
   const refetch = useCallback(() => {

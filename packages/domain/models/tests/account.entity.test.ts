@@ -2,6 +2,34 @@ import { describe, it, expect } from 'vitest';
 import { AccountEntity, AccountEntityProps } from '../src';
 
 describe('AccountEntity', () => {
+  it('rejects a blank account code and an unknown role at construction', () => {
+    expect(() => new AccountEntity({ id: 'acc-1', accountCode: ' ' })).toThrow(
+      'Account code is required',
+    );
+    expect(
+      () =>
+        new AccountEntity({
+          id: 'acc-1',
+          accountCode: 'ACC',
+          role: 'unknown' as AccountEntityProps['role'],
+        }),
+    ).toThrow('Role must be admin or user');
+  });
+
+  it('applies a partial edit without mutating the current account', () => {
+    const original = new AccountEntity({
+      id: 'acc-1',
+      accountCode: 'ACC',
+      email: 'old@example.test',
+    });
+    expect(original.withProfile({ email: null })).toMatchObject({
+      accountCode: 'ACC',
+      email: undefined,
+      role: 'user',
+    });
+    expect(original.email).toBe('old@example.test');
+  });
+
   it('should create account entity with required properties', () => {
     const props: AccountEntityProps = {
       id: 'acc-001',

@@ -19,6 +19,11 @@ export const dashboard: DashboardMessages = {
     dynamicPages: 'Páginas dinámicas',
     modules: 'Módulos',
   },
+  accounts: {
+    editTitle: 'Editar cuenta',
+    selfDeleteNotice: 'Esta es tu cuenta. No puedes eliminarla.',
+    confirmDelete: '¿Seguro que quieres eliminar esta cuenta?',
+  },
   stats: {
     users: 'Usuarios',
     content: 'Contenido',

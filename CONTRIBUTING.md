@@ -50,19 +50,9 @@ docs(readme): document commit convention
 - Run all tests: `pnpm test`
 - Coverage: `pnpm test:coverage -- --run`
 
-## Documentation
+## Documentation and pull requests
 
-Any structural or architectural change must be documented under `docs/`.
-Feature work and multi-agent execution plans should use `docs/waves/`.
-Any non-trivial bug fix, regression, incident, workaround, or debugging session with reusable learning must be logged in `docs/learning-log/`.
-Use `docs/learning-log/TEMPLATE.md` for new entries.
-If the fix changes the canonical workflow or architecture, also update the relevant document under `docs/features/`.
-Update `docs/AI-context.md` when adding or removing docs.
-
-## Pull Requests
-
-- Keep PRs focused and minimal.
-- Update docs if behavior or structure changes.
-- Link the relevant wave plan for non-trivial feature work.
-- For meaningful `fix` changes, add or update a learning-log entry unless the change is truly trivial.
-- Ensure CI passes.
+Use the [documentation index](docs/README.md) to update the guide that owns the changed behavior.
+Keep recoverable operational failures in [troubleshooting](docs/guides/troubleshooting.md).
+Open a focused PR with setup or migration implications and the checks run. Use
+[development and verification](docs/features/quality-gates.md) for the final gate.

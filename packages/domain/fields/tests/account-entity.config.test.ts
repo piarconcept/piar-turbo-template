@@ -13,8 +13,8 @@ describe('Account Entity Fields Configuration', () => {
     expect(accountEntityFieldsConfig.entityName).toBe('AccountEntity');
   });
 
-  it('should have 7 total fields (3 base + 4 account)', () => {
-    expect(accountEntityFieldsConfig.fields).toHaveLength(7);
+  it('should have 6 total fields (3 base + 3 account)', () => {
+    expect(accountEntityFieldsConfig.fields).toHaveLength(6);
   });
 
   describe('accountCode field', () => {
@@ -36,8 +36,8 @@ describe('Account Entity Fields Configuration', () => {
   });
 
   describe('Account Specific Fields Helper', () => {
-    it('should have 4 account-specific fields', () => {
-      expect(accountSpecificFields).toHaveLength(4);
+    it('should have 3 account-specific fields', () => {
+      expect(accountSpecificFields).toHaveLength(3);
     });
   });
 });

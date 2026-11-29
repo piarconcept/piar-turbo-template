@@ -1,0 +1,40 @@
+{
+  "name": "@piar/accounts-react-presentation",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
+  },
+  "dependencies": {
+    "@piar/accounts-repository": "workspace:*",
+    "@piar/domain-fields": "workspace:*",
+    "@piar/domain-dynamic-form": "workspace:*",
+    "@piar/infra-client-common-http": "workspace:*",
+    "@piar/infra-client-dynamic-form": "workspace:*",
+    "@piar/messages": "workspace:*",
+    "@piar/ui-components": "workspace:*",
+    "lucide-react": "^0.562.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/react": "^19",
+    "react": "19.1.0",
+    "vitest": "^2.1.9",
+    "@vitest/coverage-v8": "^2.1.9"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

@@ -84,7 +84,7 @@ const bioField: FieldConfig = {
 
 ## Documentation
 
-For detailed documentation, see [domain-fields.md](../../../docs/features/domain-fields.md).
+For detailed documentation, see [shared UI and styling](../../../docs/features/ui-components-atomic-design.md).
 
 ## License
 

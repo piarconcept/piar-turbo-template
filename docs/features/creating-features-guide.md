@@ -1,218 +1,75 @@
-# Feature Creation Guide
+# Feature architecture
 
-## Purpose
-
-This guide defines the current standard to add a feature in this template.
-It reflects the architecture already implemented in:
-
-- Auth + refresh sessions
-- Accounts admin module
-- Backoffice search (accounts)
-- Contact submissions
-- Dynamic pages
-
-## Required Reading Before Starting
-
-- `docs/features/template-baseline-and-feature-migration.md`
-- `docs/features/waves-workflow.md`
-- `docs/features/bff-architecture.md`
-- `docs/features/domain-models.md`
-- `docs/features/domain-fields.md`
-
-## Architecture Pattern
-
-A feature is composed of these layers:
+Account is the runnable reference for new features. PostgreSQL and TypeORM are the default for
+persistence. Other database adapters can implement the same domain ports.
 
 ```text
-domain-models entity/port
-  -> domain-fields config
-  -> infra-backend-repositories (TypeORM)
-  -> features/{feature}/configuration
-  -> features/{feature}/infra/backend
-  -> features/{feature}/api
-  -> apps/api/{bff}/app.module.ts wiring
-  -> apps/client/backoffice pages (if admin feature)
-  -> messages (en/es/ca + types)
+packages/
+├── domain/models/src/entities/account/
+│   ├── account.props.ts
+│   ├── account.entity.ts
+│   ├── account.rules.ts
+│   ├── account.port.ts
+│   └── index.ts
+├── infra/backend/repositories/src/account/
+│   ├── orm.entity.ts
+│   ├── factory.ts
+│   ├── repository.ts
+│   ├── provider.module.ts
+│   └── index.ts
+└── features/accounts/
+    ├── repository/                                 @piar/accounts-repository
+    ├── infrastructure/
+    │   ├── react-accounts-repository-adapter/         @piar/react-accounts-repository-adapter
+    │   └── nest-accounts-infrastructure-nest-adapter/ @piar/nest-accounts-infrastructure-nest-adapter
+    └── presentation/
+        ├── api/
+        │   ├── accounts-use-cases/                  @piar/accounts-use-cases
+        │   └── accounts-nest-presentation/          @piar/accounts-nest-presentation
+        └── client/accounts-react-presentation/       @piar/accounts-react-presentation
 ```
 
-Optional client package:
+| Boundary                                                                                                                     | Responsibility                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Domain](../../packages/domain/models/src/entities/account/index.ts)                                                         | One folder per entity. The constructor checks rules that apply on creation and rehydration. Keep entity values and rules in the folder and genuinely shared IDs in [domain common](../../packages/domain/models/src/common). Use pure TypeScript.     |
+| [PostgreSQL repository](../../packages/infra/backend/repositories/src/account/index.ts)                                      | The ORM entity owns the database representation. The factory maps the row to the domain class. The repository implements the domain port, performs bounded queries, and controls atomic writes. The provider module binds the port to the adapter.    |
+| [Feature repository](../../packages/features/accounts/repository/src/index.ts)                                               | The shared operation contract for React and Nest. The public Account profile is an explicit set of fields with ISO date strings.                                                                                                                      |
+| [React adapter](../../packages/features/accounts/infrastructure/react-accounts-repository-adapter/src/index.ts)              | Encodes requests to the API and decodes its public responses.                                                                                                                                                                                         |
+| [Nest adapter](../../packages/features/accounts/infrastructure/nest-accounts-infrastructure-nest-adapter/src/index.ts)       | Implements the feature contract through domain ports, applies operation-specific rules, and serializes the public profile.                                                                                                                            |
+| [Use cases](../../packages/features/accounts/presentation/api/accounts-use-cases/src/index.ts)                               | One class per operation with `execute` and colocated input and output types. Coordinate the operation through the feature contract.                                                                                                                   |
+| [Nest presentation](../../packages/features/accounts/presentation/api/accounts-nest-presentation/src/accounts.controller.ts) | Guards, routes, runtime HTTP input validation, and Swagger DTOs. Include the real response schema and status.                                                                                                                                         |
+| [React presentation](../../packages/features/accounts/presentation/client/accounts-react-presentation/src/index.ts)          | View state, actions, and composition of shared forms, tables, and UI. Keep reusable visual components in `packages/ui/components`, translations in `packages/messages`, and cross-feature utilities in `packages/features/common` as they are needed. |
 
-- Add `features/{feature}/infra/client` only when you need a reusable client SDK in multiple apps.
+## Follow an Account edit
 
-## Wave-First Planning
+1. The [backoffice Account route](<../../apps/client/backoffice/src/app/[locale]/(dashboard)/accounts/[id]/view.tsx>)
+   injects its authenticated repository and navigation into the React view. The view reads the
+   profile with `getById` and submits only editable fields through `update`.
+2. The React adapter sends `PATCH /accounts/{id}`. The Nest controller requires a JWT and admin
+   role. The [update DTO](../../packages/features/accounts/presentation/api/accounts-nest-presentation/src/dto/update-account.dto.ts)
+   checks HTTP shapes and lengths before `UpdateAccountUseCase.execute` calls the feature port.
+3. The Nest adapter derives the actor from the verified request. It permits self-editing while
+   preventing self-demotion. The adapter asks `AccountPort.update` to apply the profile patch.
+4. The PostgreSQL adapter loads the current row, constructs the domain entity, applies the patch,
+   checks uniqueness and [administrator write consistency](../architecture/fixes/account-write-consistency.md),
+   and commits. An omitted email is unchanged. A null email clears the stored value. Authentication
+   hashes stay in the persistence adapter.
+5. The Nest adapter returns the public profile. The React adapter decodes it and updates the view.
+   List requests preserve paging, sorting, search, and role filters. A successful delete returns
+   `204` with an empty body. See the [BFF route map](bff-architecture.md).
 
-Before implementing a non-trivial feature, create or update a wave plan under `docs/waves/`.
+## Add or migrate a feature
 
-Use `docs/features/waves-workflow.md` for the default wave shape:
-
-- scope and ownership,
-- contracts and shared domain work,
-- backend/API wiring,
-- client surfaces,
-- tests/docs,
-- final cleanup with `pnpm clean`.
-
-Tiny linear fixes can skip wave docs, but feature work should not start as an unbounded chat prompt.
-
-## Step-by-Step
-
-### 1. Create domain entity and port
-
-Path:
-
-- `packages/domain/models/src/entities/{feature}/`
-
-Minimum files:
-
-- `{feature}.entity.ts`
-- `{feature}.port.ts`
-- `index.ts`
-
-Then export from:
-
-- `packages/domain/models/src/entities/index.ts`
-
-### 2. Create dynamic field config
-
-Path:
-
-- `packages/domain/fields/src/entities/{feature}-entity.config.ts`
-
-Then export from:
-
-- `packages/domain/fields/src/index.ts`
-
-Guideline:
-
-- Use field types already supported by `@piar/infra-client-dynamic-form`.
-- For nested content, prefer `FieldType.JSON` with `ui.component = 'json-editor'`.
-
-### 3. Create TypeORM repository package block
-
-Path:
-
-- `packages/infra/backend/repositories/src/{feature}/`
-
-Minimum files:
-
-- `orm.entity.ts`
-- `factory.ts`
-- `repository.ts`
-- `provider.module.ts`
-- `index.ts`
-
-Then export from:
-
-- `packages/infra/backend/repositories/src/index.ts`
-- `packages/infra/backend/repositories/package.json` (subpath exports if needed)
-
-### 4. Create feature packages
-
-Path:
-
-- `packages/features/{feature}/configuration`
-- `packages/features/{feature}/infra/backend`
-- `packages/features/{feature}/api`
-
-API package should include:
-
-- DTOs
-- Use cases
-- Controllers
-- Module with `register()` and DI bindings
-
-### 5. Wire feature into BFF(s)
-
-Update:
-
-- `apps/api/backoffice-bff/src/app.module.ts`
-- `apps/api/web-bff/src/app.module.ts`
-
-Rules:
-
-- Bind port tokens to concrete repository classes.
-- Add repository provider modules to imports.
-- Protect admin endpoints using `JwtAuthGuard` + `AdminGuard`.
-
-### 6. Add backoffice UI pages (if needed)
-
-Path:
-
-- `apps/client/backoffice/src/app/[locale]/(dashboard)/{feature}/...`
-
-Standard implementation:
-
-- List page: `DynamicTable`
-- Create/edit page: `DynamicForm`
-- Data access: app-level hooks (`useDynamicTableResource`, `useDynamicFormResource`)
-
-### 7. Add translation keys
-
-Always update:
-
-- `packages/messages/src/types/*.ts`
-- `packages/messages/src/en/*.ts`
-- `packages/messages/src/es/*.ts`
-- `packages/messages/src/ca/*.ts`
-
-Then build messages package:
-
-```bash
-pnpm -C packages/messages build
-```
-
-### 8. Update documentation
-
-- Add or update feature docs under `docs/features/`.
-- Add or update wave docs under `docs/waves/` when the feature was planned or executed as waves.
-- If a new doc is created, update indexes:
-  - `docs/README.md`
-  - `docs/AI-context.md`
-
-## Quality Gates
-
-Run this minimum set before finishing:
-
-```bash
-pnpm -C packages/domain/models typecheck && pnpm -C packages/domain/models build
-pnpm -C packages/domain/fields typecheck && pnpm -C packages/domain/fields build
-pnpm -C packages/infra/backend/repositories typecheck && pnpm -C packages/infra/backend/repositories build
-pnpm -C packages/features/{feature}/configuration typecheck && pnpm -C packages/features/{feature}/configuration build
-pnpm -C packages/features/{feature}/infra/backend typecheck && pnpm -C packages/features/{feature}/infra/backend build
-pnpm -C packages/features/{feature}/api typecheck && pnpm -C packages/features/{feature}/api build
-pnpm -C apps/api/backoffice-bff typecheck && pnpm -C apps/api/backoffice-bff build
-pnpm -C apps/api/web-bff typecheck && pnpm -C apps/api/web-bff build
-pnpm -C apps/client/backoffice typecheck && pnpm -C apps/client/backoffice build
-```
-
-Before final handoff, run:
-
-```bash
-pnpm clean
-```
-
-## Common Errors to Avoid
-
-- Copying code without updating package exports.
-- Forgetting message keys and getting raw `fields.*` labels in UI.
-- Using unsupported dynamic form components.
-- Updating dependencies without refreshing lockfile.
-- Missing role guards in admin endpoints.
-- Not enforcing business invariants (for example: minimum one admin account).
-
-## Feature Done Checklist
-
-- [ ] Domain entity/port exported
-- [ ] Field config exported
-- [ ] TypeORM repository + provider module exported
-- [ ] Feature api/configuration/infra wired
-- [ ] BFF modules imported and DI bound
-- [ ] Backoffice pages integrated (if applicable)
-- [ ] EN/ES/CA translations complete
-- [ ] Typecheck/build green
-- [ ] Docs updated
-- [ ] Wave QA or equivalent integration review completed for non-trivial feature work
-
-## Last Updated
-
-7 May 2026 - Added wave-first planning and final cleanup workflow.
+1. Define the use cases and app surfaces. Put entity invariants in the domain, HTTP payload
+   constraints at the HTTP boundary, and cross-row checks in the transaction that writes the rows.
+2. Add the workspace leaves the feature actually uses. Each leaf has a scoped package manifest,
+   a `src/index.ts` entry point, a TypeScript config that extends the
+   [root config](../../tsconfig.base.json), and build, typecheck, lint, and test scripts as
+   applicable. The [pnpm workspace](../../pnpm-workspace.yaml) already discovers nested leaves.
+   Declare direct internal dependencies with `workspace:*`. Refresh the lockfile with `pnpm install`.
+3. Wire the provider and presentation in the owning app. Apps supply routes, environment, trusted
+   request context, and concrete adapters. Keep other consumers working when migrating a port.
+4. Verify the changed boundaries, including invalid input, authorization, response shape, and
+   conflicts where applicable. Review the generated OpenAPI for touched routes. Run filtered
+   Turbo tasks for the changed packages and finish with `pnpm clean`.
+   [Development and verification](quality-gates.md)

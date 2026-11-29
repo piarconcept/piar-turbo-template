@@ -64,5 +64,4 @@ The PostCSS configuration sets `base` to the monorepo root, ensuring Tailwind sc
 ## Related Documentation
 
 - [Tailwind v4 Documentation](https://tailwindcss.com/docs)
-- [Turborepo Compatibility](../../../docs/tailwind/compatibilidad-turborepo-tailwind-v3-v4.md)
-- [Implementation Guide](../../../docs/tailwind/tarea-implementacion-tailwind-v4-monorepo.md)
+- [Shared UI and styling](../../../docs/features/ui-components-atomic-design.md)

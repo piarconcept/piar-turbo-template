@@ -328,8 +328,8 @@ No runtime dependencies required.
 
 ## Related Documentation
 
-- [Repository Configuration](../../../docs/features/repository-configuration.md)
-- [Creating Packages Guide](../../../docs/features/creating-packages.md)
+- [Development and verification](../../../docs/features/quality-gates.md)
+- [Feature architecture](../../../docs/features/creating-features-guide.md)
 
 ## Future Enhancements
 

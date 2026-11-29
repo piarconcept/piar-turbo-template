@@ -23,6 +23,7 @@ export const common: CommonMessages = {
     submit: 'Enviar',
     search: 'Cercar',
     clear: 'Netejar',
+    retry: 'Torna-ho a provar',
   },
   status: {
     loading: 'Carregant...',
@@ -30,6 +31,7 @@ export const common: CommonMessages = {
     error: 'Error',
     warning: 'Advertència',
     info: 'Informació',
+    draftSaved: 'Esborrany desat',
   },
   general: {
     yes: 'Sí',
@@ -38,7 +40,11 @@ export const common: CommonMessages = {
     notAvailable: 'No disponible',
     required: 'Obligatori',
     optional: 'Opcional',
+    all: 'Tots',
+    noResults: 'No hi ha resultats.',
+    unsavedChanges: 'Hi ha canvis sense desar. Vols sortir sense desar-los?',
   },
+  table: { actions: 'Accions' },
   home: 'Inici',
   aboutUs: 'Sobre nosaltres',
   contact: 'Contacte',

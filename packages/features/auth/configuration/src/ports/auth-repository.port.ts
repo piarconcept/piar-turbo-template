@@ -1,9 +1,6 @@
-import type { AccountEntity, AccountEntityProps } from '@piar/domain-models';
+import type { AccountEntity, AccountId, AccountRole } from '@piar/domain-models';
 
-/**
- * Auth role representation based on the Account entity.
- */
-export type AccountRole = NonNullable<AccountEntityProps['role']>;
+export type { AccountRole } from '@piar/domain-models';
 
 /**
  * Session payload returned after authentication.
@@ -74,10 +71,10 @@ export interface ForgotPasswordResponse {
  * Update user role request payload.
  */
 export interface UpdateUserRoleRequest {
-  userId: string;
+  userId: AccountId;
   role: AccountRole;
   /** Populated by trusted server code after JWT verification. Never accept this from a client body. */
-  actorAccountId?: string;
+  actorAccountId?: AccountId;
 }
 
 /**
