@@ -1,9 +1,7 @@
-import { DynamicModule, Module, Provider } from '@nestjs/common';
+import { DynamicModule, Module, type ModuleMetadata } from '@nestjs/common';
 import { ContactSubmissionPort } from '@piar/domain-models';
 import { ContactSubmissionRepositoryAdapter } from '@piar/contact-infra-backend';
 import {
-  CreateContactSubmissionUseCase,
-  CreateContactSubmissionUseCaseExecuter,
   DeleteContactSubmissionUseCase,
   DeleteContactSubmissionUseCaseExecuter,
   GetContactSubmissionUseCase,
@@ -15,31 +13,20 @@ import {
 } from '../use-cases';
 import { ContactSubmissionController } from '../controllers';
 
-export interface ContactSubmissionModuleOptions {
-  contactSubmissionPort: Provider<ContactSubmissionPort>;
-}
-
 @Module({
   controllers: [ContactSubmissionController],
 })
 export class ContactSubmissionModule {
-  static register(options: ContactSubmissionModuleOptions): DynamicModule {
+  static register(imports: ModuleMetadata['imports']): DynamicModule {
     return {
       module: ContactSubmissionModule,
-      imports: [],
+      imports,
       providers: [
-        options.contactSubmissionPort,
         {
           provide: ContactSubmissionRepositoryAdapter,
           useFactory: (contactSubmissionPort: ContactSubmissionPort) =>
             new ContactSubmissionRepositoryAdapter(contactSubmissionPort),
           inject: [ContactSubmissionPort],
-        },
-        {
-          provide: CreateContactSubmissionUseCase,
-          useFactory: (repository: ContactSubmissionRepositoryAdapter) =>
-            new CreateContactSubmissionUseCaseExecuter(repository),
-          inject: [ContactSubmissionRepositoryAdapter],
         },
         {
           provide: ListContactSubmissionsUseCase,

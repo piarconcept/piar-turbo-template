@@ -22,15 +22,17 @@
     "@piar/domain-models": "workspace:*",
     "@piar/infra-backend-common-security": "workspace:*",
     "@nestjs/common": "^11.0.16",
-    "@nestjs/core": "^11.0.16"
+    "@nestjs/core": "^11.0.16",
+    "@nestjs/swagger": "^11.4.7",
+    "@piar/search-configuration": "workspace:*",
+    "class-validator": "0.15.1"
   },
   "devDependencies": {
-    "@nestjs/swagger": "^11.4.7",
     "@nestjs/testing": "^11.0.16",
     "@types/node": "^24.13.3",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.31.1",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   }
 }

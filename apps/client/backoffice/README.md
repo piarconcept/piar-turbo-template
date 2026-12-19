@@ -11,8 +11,8 @@ From the repository root:
 PORT=3001 pnpm dev:backoffice
 ```
 
-Visit `/en/login`. In an empty development database, register the first account to create the
-administrator. The main dashboard routes include `/accounts`, `/accounts/[id]`, `/search`,
+Visit `/en/login`. Only explicit local development permits first-registration admin access. Follow the
+[provisioning instructions](../../../docs/features/auth-feature.md) elsewhere. The main dashboard routes include `/accounts`, `/accounts/[id]`, `/search`,
 `/contact-submissions`, `/dynamic-pages`, and `/profile`, all under the selected locale.
 
 See the [authentication guide](../../../docs/features/auth-feature.md) and the

@@ -6,4 +6,3 @@ export * from './get-public-dynamic-page-by-slug.use-case';
 export * from './create-dynamic-page.use-case';
 export * from './update-dynamic-page.use-case';
 export * from './delete-dynamic-page.use-case';
-export * from './normalize-dynamic-pages.use-case';

@@ -30,6 +30,7 @@ export interface CookieDialogCategoryMessages {
 }
 
 export interface CookieDialogMessages {
+  close: string;
   title: string;
   description: string;
   acceptAll: string;

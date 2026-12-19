@@ -2,11 +2,12 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const EXPECTED_NEXT_VERSION = '15.5.28';
+const EXPECTED_NEXT_VERSION = '15.5.29';
 const EXPECTED_SHARP_VERSION = '0.35.5';
 const SKIPPED_DIRECTORIES = new Set([
   '.git',
   '.next',
+  '.runtime',
   '.pnpm-store',
   '.turbo',
   'build',

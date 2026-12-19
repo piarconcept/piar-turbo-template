@@ -38,11 +38,14 @@ it('encodes account IDs, preserves email clearing, and accepts an empty delete r
   const remove = vi.fn().mockResolvedValue('');
   const repository = new ReactAccountsRepositoryAdapter({ get: vi.fn(), patch, delete: remove });
 
-  await expect(repository.update('test/id', { email: null })).resolves.toMatchObject(account);
+  await expect(
+    repository.update('test/id', { email: null, expectedUpdatedAt: account.updatedAt }),
+  ).resolves.toMatchObject(account);
   expect(patch).toHaveBeenCalledWith('/accounts/test%2Fid', {
     accountCode: undefined,
     email: null,
     role: undefined,
+    expectedUpdatedAt: account.updatedAt,
   });
   await expect(repository.delete(account.id)).resolves.toBeUndefined();
   expect(remove).toHaveBeenCalledWith('/accounts/account-1');

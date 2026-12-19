@@ -3,7 +3,8 @@ import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { AdminGuard } from '../src/guards/admin.guard';
 import { JwtAuthGuard } from '../src/guards/jwt-auth.guard';
 import { resolveAllowedOrigins } from '../src/origin/allowed-origins';
-import type { JwtTokenService } from '../src/jwt/jwt-token.service';
+import { JwtService } from '@nestjs/jwt';
+import { JwtTokenService } from '../src/jwt/jwt-token.service';
 
 function contextFor(request: Record<string, unknown>) {
   return {
@@ -16,7 +17,7 @@ describe('authorization guards', () => {
     const tokenService = { verify: vi.fn() } as unknown as JwtTokenService;
 
     await expect(
-      new JwtAuthGuard(tokenService).canActivate(contextFor({ headers: {} })),
+      new JwtAuthGuard(tokenService, vi.fn()).canActivate(contextFor({ headers: {} })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
@@ -51,5 +52,41 @@ describe('CORS origin policy', () => {
     expect(
       resolveAllowedOrigins('https://app.example.com,https://app.example.com/', [], true),
     ).toEqual(['https://app.example.com']);
+  });
+});
+
+describe('signed token claims', () => {
+  const jwt = new JwtService({ secret: 'test-secret-with-more-than-thirty-two-characters' });
+  const issuer = new JwtTokenService(jwt);
+  const claims = {
+    accountId: 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA',
+    role: 'admin',
+    tokenType: 'access',
+  } as const;
+
+  it('accepts a signed access token only at the intended boundary', async () => {
+    const token = issuer.sign(claims, { expiresIn: 30 });
+    await expect(issuer.verify(token, 'access')).resolves.toMatchObject({
+      accountId: claims.accountId.toLowerCase(),
+    });
+    await expect(issuer.verify(token, 'refresh')).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it.each([
+    { tokenType: undefined },
+    { role: 'other' },
+    { accountId: 'invalid' },
+    { exp: 1 },
+    { exp: undefined },
+  ])('rejects invalid claims and missing or expired expiry: %o', async (override) => {
+    const raw = { ...claims, exp: Math.floor(Date.now() / 1000) + 60, ...override };
+    const filtered = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined));
+    await expect(issuer.verify(jwt.sign(filtered), 'access')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('maps malformed token errors to a generic 401', async () => {
+    await expect(issuer.verify('wrong', 'access')).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

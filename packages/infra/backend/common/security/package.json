@@ -19,15 +19,16 @@
     "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
-    "@nestjs/jwt": "^11.0.0"
+    "@nestjs/jwt": "^11.0.0",
+    "@piar/domain-models": "workspace:*"
   },
   "devDependencies": {
     "@nestjs/common": "^11.0.16",
     "@nestjs/core": "^11.0.16",
     "@types/node": "^24.13.3",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.9.3",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.0.0",

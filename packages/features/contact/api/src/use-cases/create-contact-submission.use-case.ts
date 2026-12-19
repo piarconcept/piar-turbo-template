@@ -14,9 +14,6 @@ export class CreateContactSubmissionUseCaseExecuter implements CreateContactSubm
   constructor(private readonly repository: IContactSubmissionRepository) {}
 
   async execute(payload: CreateContactSubmissionPayload): Promise<ContactSubmissionEntity> {
-    return this.repository.create({
-      ...payload,
-      status: payload.status ?? 'new',
-    });
+    return this.repository.create(payload);
   }
 }

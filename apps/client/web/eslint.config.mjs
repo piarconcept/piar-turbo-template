@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Next checks the active plugin on this file before linting the application.
+    '!eslint.config.mjs',
     // Default ignores of eslint-config-next:
     '.next/**',
     'out/**',

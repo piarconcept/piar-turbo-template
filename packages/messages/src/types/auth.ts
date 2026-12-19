@@ -31,6 +31,8 @@ export interface AuthMessages {
     termsRequired: string;
   };
   forgotPassword: {
+    accepted: string;
+    error: string;
     title: string;
     description: string;
     rememberPassword: string;

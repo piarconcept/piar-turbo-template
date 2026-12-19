@@ -21,7 +21,7 @@ export class AccountEntity extends BaseEntity implements AccountEntityProps {
       accountCode: patch.accountCode === undefined ? this.accountCode : patch.accountCode.trim(),
       email: patch.email === undefined ? this.email : patch.email?.trim() || undefined,
       role: patch.role ?? this.role ?? 'user',
-      updatedAt: new Date(),
+      updatedAt: new Date(Math.max(Date.now(), this.updatedAt.getTime() + 1)),
     });
   }
 }

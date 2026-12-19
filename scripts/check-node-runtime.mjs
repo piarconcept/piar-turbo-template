@@ -8,6 +8,7 @@ const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 const ignoredDirectories = new Set([
   '.git',
   '.next',
+  '.runtime',
   '.pnpm-store',
   '.serverless',
   '.turbo',

@@ -1,10 +1,9 @@
-import { Global, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ContactSubmissionRepository } from './repository';
 import { ContactSubmissionOrmEntity } from './orm.entity';
 import { ContactSubmissionPort } from '@piar/domain-models';
 
-@Global()
 @Module({
   imports: [TypeOrmModule.forFeature([ContactSubmissionOrmEntity])],
   providers: [
@@ -13,6 +12,6 @@ import { ContactSubmissionPort } from '@piar/domain-models';
       useClass: ContactSubmissionRepository,
     },
   ],
-  exports: [ContactSubmissionPort, TypeOrmModule.forFeature([ContactSubmissionOrmEntity])],
+  exports: [ContactSubmissionPort],
 })
 export class ContactSubmissionRepositoryProviderModule {}

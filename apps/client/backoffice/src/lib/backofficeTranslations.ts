@@ -37,5 +37,8 @@ export function useBackofficeTranslations() {
     return resolveFrom(tFields, key) ?? key;
   };
 
-  return { t, tCommon, tFields, tDashboard };
+  const errorMessage = ({ i18nKey }: { i18nKey?: string }) =>
+    tCommon(i18nKey && !i18nKey.includes('.') && tCommon.has(i18nKey) ? i18nKey : 'server_error');
+
+  return { t, tCommon, tFields, tDashboard, errorMessage };
 }

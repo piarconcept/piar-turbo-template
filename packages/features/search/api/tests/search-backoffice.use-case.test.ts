@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Logger } from '@nestjs/common';
-import type { AccountEntityProps, AccountPort } from '@piar/domain-models';
+import type { AccountEntityProps } from '@piar/domain-models';
 import { SearchBackofficeUseCaseExecuter } from '../src/use-cases';
 
 function createAccount(overrides: Partial<AccountEntityProps> = {}): AccountEntityProps {
@@ -18,22 +17,13 @@ function createAccount(overrides: Partial<AccountEntityProps> = {}): AccountEnti
 function createAccountPortMock() {
   return {
     list: vi.fn(),
-    getById: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    upsert: vi.fn(),
-    delete: vi.fn(),
-    getByAccountCode: vi.fn(),
-    getByEmail: vi.fn(),
-    comparePassword: vi.fn(),
-    hasMultipleByRole: vi.fn(),
   };
 }
 
 describe('SearchBackofficeUseCase', () => {
   it('returns an empty response and does not query accounts for blank input', async () => {
     const accountPort = createAccountPortMock();
-    const useCase = new SearchBackofficeUseCaseExecuter(accountPort as unknown as AccountPort);
+    const useCase = new SearchBackofficeUseCaseExecuter(accountPort);
 
     const result = await useCase.execute({ query: '   ' });
 
@@ -47,7 +37,7 @@ describe('SearchBackofficeUseCase', () => {
       rows: [createAccount()],
       total: 12,
     });
-    const useCase = new SearchBackofficeUseCaseExecuter(accountPort as unknown as AccountPort);
+    const useCase = new SearchBackofficeUseCaseExecuter(accountPort);
 
     const result = await useCase.execute({
       query: ' admin ',
@@ -85,19 +75,17 @@ describe('SearchBackofficeUseCase', () => {
     });
   });
 
-  it('returns an empty accounts collection when account search fails', async () => {
-    const loggerSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-    const accountPort = createAccountPortMock();
-    accountPort.list.mockRejectedValue(new Error('database unavailable'));
-    const useCase = new SearchBackofficeUseCaseExecuter(accountPort as unknown as AccountPort);
-
-    const result = await useCase.execute({ query: 'admin' });
-
-    expect(result).toEqual({ query: 'admin', total: 0, collections: [] });
-    expect(loggerSpy).toHaveBeenCalledWith(
-      'Search failed for accounts collection',
-      expect.any(Error),
-    );
-    loggerSpy.mockRestore();
+  it('distinguishes no matches from a failed search', async () => {
+    const port = createAccountPortMock();
+    port.list
+      .mockResolvedValueOnce({ rows: [], total: 0 })
+      .mockRejectedValueOnce(new Error('database unavailable'));
+    const search = new SearchBackofficeUseCaseExecuter(port);
+    await expect(search.execute({ query: 'sample' })).resolves.toEqual({
+      query: 'sample',
+      total: 0,
+      collections: [],
+    });
+    await expect(search.execute({ query: 'sample' })).rejects.toThrow('database unavailable');
   });
 });

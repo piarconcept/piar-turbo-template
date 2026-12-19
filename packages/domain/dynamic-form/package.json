@@ -2,7 +2,7 @@
   "name": "@piar/domain-dynamic-form",
   "version": "0.1.0",
   "private": true,
-  "description": "Generic dynamic form/table port and query types (domain contracts)",
+  "description": "Shared collection query types and in-memory list operations",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -28,9 +28,12 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "@vitest/coverage-v8": "^2.1.8",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.31.1",
-    "vitest": "^2.1.8"
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@piar/domain-models": "workspace:*"
   }
 }

@@ -56,17 +56,21 @@ describe('Nest accounts repository', () => {
       'id',
       account.id,
     );
-    expect(port.update).toHaveBeenCalledWith(account.id, {
-      accountCode: undefined,
-      email: null,
-      role: undefined,
-    });
+    expect(port.update).toHaveBeenCalledWith(
+      account.id,
+      {
+        accountCode: undefined,
+        email: null,
+        role: undefined,
+      },
+      { actorId: account.id },
+    );
     await expect(repository.update(account.id, { role: 'user' })).rejects.toHaveProperty(
-      'i18nKey',
+      'reason',
       'account_cannot_demote_self',
     );
     await expect(repository.delete(account.id)).rejects.toHaveProperty(
-      'i18nKey',
+      'reason',
       'account_cannot_delete_self',
     );
     expect(port.update).toHaveBeenCalledTimes(1);
@@ -76,24 +80,24 @@ describe('Nest accounts repository', () => {
   it('requires a trusted actor for writes and maps absent rows to 404', async () => {
     const anonymous = setup();
     await expect(anonymous.repository.update(account.id, {})).rejects.toHaveProperty(
-      'statusCode',
-      403,
+      'code',
+      'FORBIDDEN',
     );
     const { port, repository } = setup('actor');
     port.getById.mockResolvedValue(null);
     port.update.mockResolvedValue(null);
     port.delete.mockResolvedValue(false);
 
-    await expect(repository.getById(account.id)).rejects.toHaveProperty('statusCode', 404);
-    await expect(repository.update(account.id, {})).rejects.toHaveProperty('statusCode', 404);
-    await expect(repository.delete(account.id)).rejects.toHaveProperty('statusCode', 404);
+    await expect(repository.getById(account.id)).rejects.toHaveProperty('code', 'NOT_FOUND');
+    await expect(repository.update(account.id, {})).rejects.toHaveProperty('code', 'NOT_FOUND');
+    await expect(repository.delete(account.id)).rejects.toHaveProperty('code', 'NOT_FOUND');
   });
 
   it('preserves the error from the atomic last-admin check', async () => {
     const { port, repository } = setup('actor');
     port.delete.mockImplementation(async () => assertAnotherAdminExists(false));
     await expect(repository.delete(account.id)).rejects.toHaveProperty(
-      'i18nKey',
+      'reason',
       'account_last_admin_required',
     );
   });

@@ -17,19 +17,23 @@
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "echo 'No tests configured yet'",
-    "test:coverage": "echo 'No tests configured yet'"
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.1.1",
     "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1"
+    "clsx": "^2.1.1",
+    "@piar/messages": "workspace:*"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "@types/node": "^24.13.3",
     "@types/react": "^19.0.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12",
+    "@types/react-dom": "^19.0.2"
   },
   "peerDependencies": {
     "react": "^19.0.0",

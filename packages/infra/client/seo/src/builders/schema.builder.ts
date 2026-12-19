@@ -214,7 +214,7 @@ export class SchemaBuilder {
    * Convert schema to JSON-LD script tag content
    */
   static toJsonLd(schema: Thing | Thing[]): string {
-    return JSON.stringify(schema, null, 2);
+    return serializeSchema(schema);
   }
 
   /**
@@ -225,7 +225,7 @@ export class SchemaBuilder {
       '@context': 'https://schema.org',
       '@graph': schemas,
     };
-    return JSON.stringify(graph, null, 2);
+    return serializeSchema(graph);
   }
 
   /**
@@ -286,4 +286,11 @@ export function createJsonLdScript(schema: Thing | Thing[]): string {
  */
 export function createSchemaGraph(schemas: Thing[]): string {
   return SchemaBuilder.combineSchemas(schemas);
+}
+
+function serializeSchema(value: unknown): string {
+  return JSON.stringify(value, null, 2).replace(
+    /[<>&\u2028\u2029]/g,
+    (character) => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'),
+  );
 }

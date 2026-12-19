@@ -10,9 +10,16 @@ surfaces expose different operations.
 | [Backoffice BFF](../../apps/api/backoffice-bff/README.md), port 5050 | [Backoffice](../../apps/client/backoffice/README.md) | `/health`, `/auth/*`, `/accounts`, `/search`, `/contact-submissions`, `/dynamic-pages` |
 | [Web BFF](../../apps/api/web-bff/README.md), port 5010               | [Web](../../apps/client/web/README.md)               | `GET /health`, `POST /contact-submissions`, `GET /dynamic-pages/slug/:slug`            |
 
+Both BFFs validate `PORT` and exact client origins after loading their own environment. The
+`production` and `prod` modes require non-local origins and disable Swagger. `GET /health`
+checks the process. `GET /health/detailed` returns 503 when the database check fails.
+
 Both BFFs serve Swagger at `/api-docs` in development. Use `JWT-auth` as the named bearer scheme.
 Keep DTOs and response metadata on real feature routes. Public reads of dynamic pages are scoped
-through the public feature API. Backoffice search uses the Account persistence port and returns
+through the public feature API. The page must be published, active and explicitly visible.
+The response omits internal identifiers and metadata. The former bulk normalization route was
+removed to protect editorial content. Public contact creation returns 201 with `{success:true}`.
+Administrators may patch only a submission's status. Backoffice search uses the Account persistence port and returns
 links to the matching account records.
 
 | Accounts endpoint      | Expected success                                                                                                                                             |
@@ -24,7 +31,7 @@ links to the matching account records.
 
 Backoffice account routes require an admin JWT. Invalid payloads return `400`, missing credentials
 return `401`, and insufficient permissions or an unsafe self-action return `403`. Account
-operations return `404` for missing rows, `409` for conflicting emails or codes, and `422` when
+operations return `404` for missing rows, `409` for a stale `expectedUpdatedAt`, conflicting emails or codes, and `422` when
 an administrator removal would leave none.
 
 Use the application errors exported by [domain models](../../packages/domain/models/src/errors).

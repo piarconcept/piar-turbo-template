@@ -1,119 +1,24 @@
-import { BaseEntity, BaseEntityProps } from '../base/base.entity.js';
-import type { I18nText } from '../i18n/i18n.entity.js';
+import type { z } from 'zod';
+import { type dynamicPageSchema, validatePage } from './dynamic-page.rules';
+import { BaseEntity, type BaseEntityProps } from '../base/base.entity.js';
 
-export type DynamicPageStatus = 'draft' | 'published' | 'archived';
-
-export type DynamicPageCtaVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'link';
-
-export interface DynamicPageCTA {
-  label: I18nText;
-  link: string;
-  variant?: DynamicPageCtaVariant;
-  newTab?: boolean;
-}
-
-export interface DynamicPageMedia {
-  imageUrl?: string;
-  imageAlt?: I18nText;
-  videoUrl?: string;
-  videoPosterUrl?: string;
-}
-
-export type DynamicPageHeroAlignment = 'left' | 'center' | 'right';
-export type DynamicPageHeroTheme = 'light' | 'dark' | 'custom';
-
-export interface DynamicPageHero {
-  eyebrow?: I18nText;
-  title: I18nText;
-  subtitle?: I18nText;
-  description?: I18nText;
-  primaryCta?: DynamicPageCTA;
-  secondaryCta?: DynamicPageCTA;
-  media?: DynamicPageMedia;
-  alignment?: DynamicPageHeroAlignment;
-  theme?: DynamicPageHeroTheme;
-}
-
-export type DynamicPageSectionType =
-  | 'text'
-  | 'features'
-  | 'stats'
-  | 'steps'
-  | 'cta'
-  | 'faq'
-  | 'testimonials'
-  | 'gallery'
-  | 'cards'
-  | 'links'
-  | 'tags'
-  | 'logos'
-  | 'contact'
-  | 'custom';
-
-export type DynamicPageSectionLayout = 'stack' | 'grid' | 'list' | 'carousel';
-export type DynamicPageSectionBackground = 'none' | 'light' | 'dark' | 'accent';
-
-export interface DynamicPageItem {
-  key: string;
-  title?: I18nText;
-  subtitle?: I18nText;
-  description?: I18nText;
-  icon?: string;
-  imageUrl?: string;
-  link?: string;
-  cta?: DynamicPageCTA;
-  tags?: string[];
-  order?: number;
-  metadata?: Record<string, unknown>;
-}
-
-export interface DynamicPageSectionGroup {
-  key: string;
-  title?: I18nText;
-  subtitle?: I18nText;
-  description?: I18nText;
-  items?: DynamicPageItem[];
-  order?: number;
-  metadata?: Record<string, unknown>;
-}
-
-export interface DynamicPageSection {
-  key: string;
-  type: DynamicPageSectionType;
-  title?: I18nText;
-  subtitle?: I18nText;
-  description?: I18nText;
-  cta?: DynamicPageCTA;
-  items?: DynamicPageItem[];
-  groups?: DynamicPageSectionGroup[];
-  media?: DynamicPageMedia;
-  layout?: DynamicPageSectionLayout;
-  background?: DynamicPageSectionBackground;
-  order?: number;
-  metadata?: Record<string, unknown>;
-}
-
-export interface DynamicPageSeo {
-  title?: I18nText;
-  description?: I18nText;
-  imageUrl?: string;
-  canonicalUrl?: string;
-  noIndex?: boolean;
-  noFollow?: boolean;
-}
-
-export interface DynamicPageEntityProps extends BaseEntityProps {
-  pageCode: string;
-  slug: string;
-  status?: DynamicPageStatus;
-  hero: DynamicPageHero;
-  sections?: DynamicPageSection[];
-  seo?: DynamicPageSeo;
-  isActive?: boolean;
-  webPriority?: number;
-  showOnPublicWeb?: boolean;
-  metadata?: Record<string, unknown>;
-}
+type PageContent = z.infer<typeof dynamicPageSchema>;
+export type DynamicPageEntityProps = BaseEntityProps & PageContent;
+export type DynamicPagePatch = Partial<PageContent>;
+export type DynamicPageStatus = NonNullable<PageContent['status']>;
+export type DynamicPageHero = PageContent['hero'];
+export type DynamicPageHeroAlignment = NonNullable<DynamicPageHero['alignment']>;
+export type DynamicPageHeroTheme = NonNullable<DynamicPageHero['theme']>;
+export type DynamicPageCTA = NonNullable<DynamicPageHero['primaryCta']>;
+export type DynamicPageCtaVariant = NonNullable<DynamicPageCTA['variant']>;
+export type DynamicPageMedia = NonNullable<DynamicPageHero['media']>;
+export type DynamicPageSection = NonNullable<PageContent['sections']>[number];
+export type DynamicPageSectionType = DynamicPageSection['type'];
+export type DynamicPageSectionLayout = NonNullable<DynamicPageSection['layout']>;
+export type DynamicPageSectionBackground = NonNullable<DynamicPageSection['background']>;
+export type DynamicPageItem = NonNullable<DynamicPageSection['items']>[number];
+export type DynamicPageSectionGroup = NonNullable<DynamicPageSection['groups']>[number];
+export type DynamicPageSeo = NonNullable<PageContent['seo']>;
 
 export class DynamicPageEntity extends BaseEntity implements DynamicPageEntityProps {
   pageCode: string;
@@ -127,7 +32,27 @@ export class DynamicPageEntity extends BaseEntity implements DynamicPageEntityPr
   showOnPublicWeb?: boolean;
   metadata?: Record<string, unknown>;
 
+  static create(props: DynamicPageEntityProps): DynamicPageEntity {
+    return new DynamicPageEntity({
+      status: 'draft',
+      isActive: true,
+      showOnPublicWeb: false,
+      ...props,
+    });
+  }
+
+  withChanges(patch: DynamicPagePatch): DynamicPageEntity {
+    return new DynamicPageEntity({
+      ...this,
+      ...patch,
+      id: this.id,
+      createdAt: this.createdAt,
+      updatedAt: new Date(),
+    });
+  }
+
   constructor(props: DynamicPageEntityProps) {
+    validatePage(props);
     super(props);
     this.pageCode = props.pageCode;
     this.slug = props.slug;

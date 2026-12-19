@@ -1,14 +1,12 @@
-import { Body, Controller, Inject, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { AdminGuard, JwtAuthGuard } from '@piar/infra-backend-common-security';
 import { minutes, Throttle } from '@nestjs/throttler';
-import type { JwtPayload } from '@piar/infra-backend-common-security';
-
-type AuthenticatedRequest = { user?: JwtPayload };
+import { LoginThrottleGuard } from '../security/login-throttle.guard';
 import type {
   ForgotPasswordResponse,
   LoginResponse,
-  AuthSession,
+  RefreshSessionResponse,
   RegisterResponse,
   UpdateUserRoleResponse,
 } from '@piar/auth-configuration';
@@ -20,6 +18,10 @@ import {
   UpdateUserRoleUseCase,
 } from '../use-cases';
 import {
+  AuthAccountResponseDto,
+  LoginResponseDto,
+  RefreshSessionResponseDto,
+  ForgotPasswordResponseDto,
   LoginDto,
   RefreshSessionDto,
   RegisterDto,
@@ -51,12 +53,17 @@ export class AuthController {
    * POST /auth/login
    */
   @Post('login')
-  @Throttle({ short: { limit: 5, ttl: minutes(1) }, long: { limit: 20, ttl: minutes(15) } })
+  @UseGuards(LoginThrottleGuard)
+  @HttpCode(200)
   @ApiOperation({ summary: 'User login', description: 'Authenticate user with email and password' })
   @ApiBody({ type: LoginDto })
-  @ApiResponse({ status: 200, description: 'Login successful, returns account and session token' })
+  @ApiResponse({
+    status: 200,
+    type: LoginResponseDto,
+    description: 'Login successful, returns account and session token',
+  })
   @ApiResponse({ status: 401, description: 'Invalid credentials (INVALID_CREDENTIALS)' })
-  @ApiResponse({ status: 404, description: 'Account not found (NOT_FOUND)' })
+  @ApiResponse({ status: 429, description: 'Too many sign-in attempts' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async login(@Body() payload: LoginDto): Promise<LoginResponse> {
     return this.loginUseCase.execute(payload);
@@ -66,12 +73,13 @@ export class AuthController {
    * POST /auth/refresh
    */
   @Post('refresh')
+  @HttpCode(200)
   @Throttle({ short: { limit: 10, ttl: minutes(1) }, long: { limit: 60, ttl: minutes(15) } })
   @ApiOperation({ summary: 'Refresh session token', description: 'Refresh access token' })
   @ApiBody({ type: RefreshSessionDto })
-  @ApiResponse({ status: 200, description: 'Session refreshed' })
-  @ApiResponse({ status: 401, description: 'Invalid refresh token (INVALID_REFRESH_TOKEN)' })
-  async refresh(@Body() payload: RefreshSessionDto): Promise<AuthSession> {
+  @ApiResponse({ status: 200, type: RefreshSessionResponseDto, description: 'Session refreshed' })
+  @ApiResponse({ status: 401, description: 'Invalid refresh token or deleted account' })
+  async refresh(@Body() payload: RefreshSessionDto): Promise<RefreshSessionResponse> {
     return this.refreshSessionUseCase.execute(payload);
   }
 
@@ -82,7 +90,11 @@ export class AuthController {
   @Throttle({ short: { limit: 3, ttl: minutes(1) }, long: { limit: 10, ttl: minutes(15) } })
   @ApiOperation({ summary: 'User registration', description: 'Register a new user account' })
   @ApiBody({ type: RegisterDto })
-  @ApiResponse({ status: 201, description: 'User registered successfully' })
+  @ApiResponse({
+    status: 201,
+    type: AuthAccountResponseDto,
+    description: 'User registered successfully',
+  })
   @ApiResponse({
     status: 409,
     description: 'Email or account code already exists (RESOURCE_ALREADY_EXISTS)',
@@ -97,10 +109,15 @@ export class AuthController {
    * POST /auth/forgot-password
    */
   @Post('forgot-password')
+  @HttpCode(200)
   @Throttle({ short: { limit: 3, ttl: minutes(1) }, long: { limit: 10, ttl: minutes(15) } })
   @ApiOperation({ summary: 'Forgot password', description: 'Request password reset for a user' })
   @ApiBody({ type: ForgotPasswordDto })
-  @ApiResponse({ status: 200, description: 'Password reset request accepted' })
+  @ApiResponse({
+    status: 200,
+    type: ForgotPasswordResponseDto,
+    description: 'Password reset request accepted',
+  })
   @ApiResponse({ status: 500, description: 'Internal server error' })
   async forgotPassword(@Body() payload: ForgotPasswordDto): Promise<ForgotPasswordResponse> {
     return this.forgotPasswordUseCase.execute(payload);
@@ -117,19 +134,18 @@ export class AuthController {
     description: 'Update the role of an existing user (admin only)',
   })
   @ApiBody({ type: UpdateUserRoleDto })
-  @ApiResponse({ status: 200, description: 'User role updated successfully' })
+  @ApiResponse({
+    status: 200,
+    type: AuthAccountResponseDto,
+    description: 'User role updated successfully',
+  })
   @ApiResponse({ status: 401, description: 'Missing or invalid access token' })
   @ApiResponse({ status: 404, description: 'User not found (NOT_FOUND)' })
   @ApiResponse({ status: 403, description: 'Insufficient permissions (FORBIDDEN)' })
+  @ApiResponse({ status: 422, description: 'The last administrator must retain access' })
   @ApiResponse({ status: 400, description: 'Validation error (VALIDATION_ERROR)' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async updateUserRole(
-    @Body() payload: UpdateUserRoleDto,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<UpdateUserRoleResponse> {
-    return this.updateUserRoleUseCase.execute({
-      ...payload,
-      actorAccountId: request.user?.accountId,
-    });
+  async updateUserRole(@Body() payload: UpdateUserRoleDto): Promise<UpdateUserRoleResponse> {
+    return this.updateUserRoleUseCase.execute(payload);
   }
 }

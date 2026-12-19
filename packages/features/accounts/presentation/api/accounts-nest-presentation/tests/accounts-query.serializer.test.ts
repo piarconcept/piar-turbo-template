@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { readAccountsQuery } from '../src/accounts-query.serializer';
 
-it('reads the backoffice query string and tolerates malformed or repeated optional values', () => {
+it('reads the backoffice query string and rejects malformed or repeated optional values', () => {
   expect(
     readAccountsQuery({
       page: '2',
@@ -16,11 +16,9 @@ it('reads the backoffice query string and tolerates malformed or repeated option
     sort: { key: 'email', direction: 'desc' },
     filters: { role: 'admin' },
   });
-  expect(readAccountsQuery({ searchQuery: ['x', 'y'], filters: 'broken' })).toEqual({
-    page: 1,
-    limit: 10,
-    searchQuery: undefined,
-    sort: undefined,
-    filters: undefined,
-  });
+  expect(readAccountsQuery({})).toMatchObject({ page: 1, limit: 10 });
+  expect(() => readAccountsQuery({ searchQuery: ['x', 'y'] })).toThrow();
+  expect(() => readAccountsQuery({ filters: 'broken' })).toThrow();
+  expect(() => readAccountsQuery({ filters: '{"role":"invalid"}' })).toThrow();
+  expect(() => readAccountsQuery({ sortKey: 'passwordHash' })).toThrow();
 });

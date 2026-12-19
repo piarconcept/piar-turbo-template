@@ -1,4 +1,6 @@
-# Product Infra Backend
+# @piar/dynamic-page-infra-backend
 
-Infrastructure adapters for the product feature.
-Provides repository adapters that implement configuration ports using domain ports.
+`DynamicPageRepositoryAdapter` implements the editorial contract with an injected
+`DynamicPagePort`. It creates validated pages with a server-generated ID and forwards
+partial updates to the transactional repository. Missing update and delete targets produce
+a domain error. The public reader uses the dedicated `getPublicBySlug` port operation.

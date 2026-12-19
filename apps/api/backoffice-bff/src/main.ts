@@ -2,10 +2,15 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
-import { resolveAllowedOrigins } from '@piar/infra-backend-common-security';
+import { ConfigService } from '@nestjs/config';
+import type { loadConfigurationParams } from './config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  const { port, origins, swagger } = app
+    .get(ConfigService)
+    .getOrThrow<ReturnType<typeof loadConfigurationParams>['app']>('app');
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -16,16 +21,9 @@ async function bootstrap() {
     }),
   );
 
-  app.enableCors({
-    origin: resolveAllowedOrigins(process.env.BACKOFFICE_CLIENT_URL, [
-      'http://localhost:3000',
-      'http://localhost:3001',
-    ]),
-    credentials: true,
-  });
+  app.enableCors({ origin: origins, credentials: true });
 
-  // Setup Swagger only in development mode
-  if (process.env.NODE_ENV !== 'production') {
+  if (swagger) {
     const config = new DocumentBuilder()
       .setTitle('Backoffice BFF API')
       .setDescription('Backend for Frontend API for the backoffice application')
@@ -46,12 +44,9 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api-docs', app, document);
 
-    console.warn(
-      `📚 Swagger documentation available at: http://localhost:${process.env.PORT || 5050}/api-docs`,
-    );
+    console.warn(`📚 Swagger documentation available at: http://localhost:${port}/api-docs`);
   }
 
-  const port = process.env.PORT || 5050;
   await app.listen(port);
 
   console.warn(`🚀 Backoffice BFF is running on: http://localhost:${port}`);

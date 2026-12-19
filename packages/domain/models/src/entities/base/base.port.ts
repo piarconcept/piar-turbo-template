@@ -21,12 +21,3 @@ export interface BasePaginatedResult<T> {
   rows: T[];
   total: number;
 }
-
-export interface BasePort<T, TQuery extends BaseListQuery = BaseListQuery> {
-  list(query: TQuery): Promise<BasePaginatedResult<T>>;
-  getById(id: string): Promise<T | null>;
-  create(entity: T): Promise<T>;
-  update(entity: T): Promise<T>;
-  upsert(entity: T): Promise<T>;
-  delete(id: string): Promise<void>;
-}

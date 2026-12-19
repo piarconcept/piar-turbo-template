@@ -4,7 +4,8 @@
 
 Rules:
 
-1. Real tests are the default for every app and package.
+1. Real tests are the default for every app and package. Include a test declaration and an assertion.
+   Blanket exclusions are rejected. CI runs Vitest with empty suites treated as failures in tested packages.
 2. Coverage never belongs to the normal `test` script. Coverage runs only through `test:coverage`.
 3. Packages that use `vitest` but do not have real tests must use:
    - `vitest --run --passWithNoTests` for `test`

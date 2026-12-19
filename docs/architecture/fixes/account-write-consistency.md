@@ -1,17 +1,22 @@
 # Account write consistency
 
-The first persisted account receives the administrator role. Every subsequent registration starts
-as a user. Once an administrator exists, deleting or demoting one must leave another administrator.
+The [Account policy](../../../packages/domain/models/src/entities/account/account.rules.ts) is
+shared by the Accounts and Auth adapters. Only the authenticated request supplies the actor.
+Administrators may edit their own profile and cannot delete or demote themselves.
 
-[AccountRepository](../../../packages/infra/backend/repositories/src/account/repository.ts) uses
-a PostgreSQL `SHARE ROW EXCLUSIVE` lock on the Account table in a read-committed transaction.
-That lock serializes account writes while profile reads can continue. The first-account decision,
-last-admin check, and write each run within this boundary. A partial profile update reads the
-current row inside the transaction so it cannot recreate an account deleted by another request or
-overwrite unrelated fields with a stale snapshot. A unique constraint protects each identifier.
+[AccountRepository](../../../packages/infra/backend/repositories/src/account/repository.ts)
+takes a PostgreSQL `SHARE ROW EXCLUSIVE` lock in a read-committed transaction. Reads can continue.
+The lock serializes [administrator provisioning](../../features/auth-feature.md), local first-user
+registration, and edits. It also protects the current actor check and the post-write invariant.
+A change affecting administrators rolls back if it leaves no administrator with a login email
+and a supported password hash. Nullable legacy fields remain readable.
 
-Keep these guarantees when implementing another persistence adapter. The
-[PostgreSQL integration test](../../../packages/infra/backend/repositories/tests/account-postgres.test.ts)
-covers concurrent registration and competing administrator mutations against an isolated schema.
-Run it using a dedicated development PostgreSQL database
-[as described in the verification guide](../../features/quality-gates.md).
+A profile patch loads the current row under the lock. The backoffice sends changed fields and
+`expectedUpdatedAt` from its last read. A stale timestamp returns 409. Clients that omit it still
+receive partial-update semantics. A null email clears it when the administrator invariant permits.
+Unique constraints protect the code and email. Authentication reads the identity and hash together
+and returns only the mapped account.
+
+Preserve these guarantees in additional adapters. The [PostgreSQL tests](../../../packages/infra/backend/repositories/tests/account-postgres.test.ts)
+cover competing writes, provisioning, rejected access loss, version conflicts, and credential
+ownership. Run them on an isolated database using the [verification guide](../../features/quality-gates.md).

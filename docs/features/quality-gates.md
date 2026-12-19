@@ -23,24 +23,36 @@ coverage flags and use `pnpm test:coverage` for coverage. The root ESLint config
 and apps extend it or their framework's config. Husky checks the runtime, formats staged files
 with lint-staged, and validates Conventional Commit messages.
 
-`pnpm clean` formats repository files, removes generated artifacts, and runs `pnpm verify`.
-Verification uses a scratch copy and the frozen lockfile. It checks runtime and dependency
-alignment, security defaults, build, types, formatting, test policy, tooling tests, workspace
-tests, lint, and worktree hygiene. [CI](../../.github/workflows/ci.yml) runs the same verification
-on pushes to `main` and supports manual runs from a branch. PRs record the checks and limits.
+Run `pnpm format` explicitly before submitting changes. Both `pnpm clean` and `pnpm verify`
+build a fresh copy from tracked and unignored sources, excluding local environment files. The
+verification process never cleans the original checkout. It enforces runtime and dependency
+alignment, frozen installation, security defaults, build, types, formatting, test participation,
+tooling and workspace tests, lint, and unchanged Git status.
+
+Use `pnpm artifacts:check` to preview recognized workspace outputs. The separate
+`pnpm artifacts:clean` moves them to a recoverable directory under `.runtime/` and prints its
+location. It requires a tracked workspace manifest, a matching build marker and no tracked files
+in the output. Review the archive before discarding it.
+
+[CI](../../.github/workflows/ci.yml) verifies PRs to `main` and `develop`, pushes to `main` and
+manual runs. A separate job queries live dependency advisories. Record checks and any limitations
+in the PR.
 
 ## PostgreSQL integration
 
-For Account persistence checks, provide `ACCOUNT_TEST_DATABASE_URL` for a throwaway local
-PostgreSQL database. The suite creates and removes a uniquely named schema and skips when this
-variable is absent.
+CI provides an ephemeral PostgreSQL service and requires these tests. For the same check locally,
+supply a disposable database where the test user may create schemas. Each suite removes its
+own unique schema. Without the URL the database checks are skipped locally.
 
 ```bash
-ACCOUNT_TEST_DATABASE_URL=postgres://localhost/piar_test \
-  pnpm turbo test --env-mode=loose --filter=@piar/infra-backend-repositories
+ACCOUNT_TEST_DATABASE_URL=postgres://localhost/piar_test REQUIRE_POSTGRES_TESTS=true pnpm clean
 ```
 
-For a backoffice smoke check, launch the BFF and client against an isolated development database,
-register a first account, then sign in. Open `/<locale>/accounts`, change filters and page, open an
+The [BFF smoke test](../../scripts/bff-postgres.test.mjs) uses built workspaces and the real
+migration, provider modules, admin command, login, refresh, Account and Contact routes. Run
+`pnpm build` first if invoking `pnpm test:scripts` directly with the database URL set.
+
+For a manual browser check, launch the backoffice and its BFF against an isolated development database,
+[provision an administrator](auth-feature.md), then sign in. Open `/<locale>/accounts`, change filters and page, open an
 account, and save an edit. Verify `/api-docs` while the BFF is in development mode.
 [Troubleshooting](../guides/troubleshooting.md)

@@ -20,15 +20,14 @@
   },
   "dependencies": {
     "@piar/auth-configuration": "workspace:*",
-    "@piar/infra-backend-repositories": "workspace:*",
     "@piar/domain-models": "workspace:*",
     "@piar/infra-backend-common-security": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.31.1",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   }
 }

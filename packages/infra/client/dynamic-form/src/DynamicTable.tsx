@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@piar/messages';
 import type { DynamicQuery } from '@piar/domain-dynamic-form';
-import type { EntityFieldsConfig, FieldConfig } from '@piar/domain-fields';
+import type { EntityFieldsConfig, FieldConfig } from '@piar/ui-fields';
 import {
   AsyncState,
   Button,
@@ -139,6 +139,7 @@ function DebouncedSearchInput({
       value={localValue}
       onChange={(e) => setLocalValue(e.target.value)}
       placeholder={placeholder}
+      aria-label={placeholder}
       containerClassName={containerClassName}
     />
   );
@@ -293,7 +294,7 @@ export function DynamicTable<TEntity>({
   const resolvedSearchPlaceholder =
     searchPlaceholder ??
     (searchKeys && searchKeys.length > 0
-      ? `${searchLabel}: ${searchKeys.join(', ')}`
+      ? `${searchLabel}: ${searchKeys.map((key) => translate(t, findField(config, key)?.label ?? key)).join(', ')}`
       : searchLabel);
   const actionsByRow = React.useMemo(
     () => rows.map((row) => (rowActions?.(row) ?? []).filter(isValidRowAction)),
@@ -319,8 +320,9 @@ export function DynamicTable<TEntity>({
     const raw = row[col.key];
 
     const valueType = col.valueType ?? 'auto';
-    const resolved =
-      valueType === 'i18n' ? resolveI18nValue(raw, locale) : resolveI18nValue(raw, locale);
+    const options = findField(config, col.key)?.options;
+    const option = Array.isArray(options) ? options.find((item) => item.value === raw) : undefined;
+    const resolved = option ? translate(t, option.label) : resolveI18nValue(raw, locale);
 
     if (valueType === 'boolean') {
       return (
@@ -598,6 +600,12 @@ export function DynamicTable<TEntity>({
 
         <div className="border-t border-gray-200 p-4">
           <Pagination
+            labels={{
+              page: translateWithFallback(t, 'common.table.page', 'Page'),
+              of: translateWithFallback(t, 'common.table.of', 'of'),
+              previous: translateWithFallback(t, 'common.table.previous', 'Previous'),
+              next: translateWithFallback(t, 'common.actions.next', 'Next'),
+            }}
             page={query.page}
             total={total}
             limit={query.limit}

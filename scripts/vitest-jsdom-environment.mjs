@@ -1,10 +1,10 @@
-import { builtinEnvironments } from 'vitest/environments';
+import { builtinEnvironments } from 'vitest/runtime';
 
-// Vitest 2's jsdom environment replaces AbortSignal but keeps Node's Request.
+// Vitest's jsdom environment replaces AbortSignal but keeps Node's Request.
 // Node 24 rejects that mixed pair, so preserve native cancellation constructors.
 export default {
   name: 'jsdom-node-fetch',
-  transformMode: 'web',
+  viteEnvironment: 'client',
   async setup(global, options) {
     const { AbortController, AbortSignal } = global;
     const environment = await builtinEnvironments.jsdom.setup(global, options);

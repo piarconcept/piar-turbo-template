@@ -16,17 +16,16 @@
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "echo 'No tests configured yet'",
-    "test:coverage": "echo 'No tests configured yet'"
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
     "@piar/domain-dynamic-form": "workspace:*",
-    "@piar/domain-fields": "workspace:*",
+    "@piar/ui-fields": "workspace:*",
     "@piar/messages": "workspace:*",
     "@piar/ui-components": "workspace:*",
-    "@piar/domain-models": "workspace:*",
     "clsx": "^2.1.1",
-    "next": "15.5.28"
+    "next": "15.5.29"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

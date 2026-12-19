@@ -5,26 +5,28 @@ import { useLocale } from 'next-intl';
 import type { SupportedLanguage } from '@piar/messages';
 import { FileText } from 'lucide-react';
 import { Container, Text } from '@piar/ui-components';
-import { dynamicPageEntityFieldsConfig } from '@piar/domain-fields';
+import { dynamicPageEntityFieldsConfig } from '@piar/ui-fields';
 import { DynamicTable, type FilterDefinition } from '@piar/infra-client-dynamic-form';
 import { useDynamicTableResource } from '@/hooks/useDynamicTableResource';
 import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
+
+const initialQuery = {
+  page: 1,
+  limit: 10,
+  filters: {},
+  sort: { key: 'pageCode', direction: 'asc' },
+} as const;
 
 export default function DynamicPagesPage() {
   const { data: session, status } = useSession();
 
   const locale = useLocale() as SupportedLanguage;
-  const { t, tCommon, tDashboard } = useBackofficeTranslations();
+  const { t, tCommon, tDashboard, errorMessage } = useBackofficeTranslations();
 
   const { query, onQueryChange, rows, total, loading, error, refetch } = useDynamicTableResource({
     path: '/dynamic-pages',
     accessToken: session?.accessToken,
-    initialQuery: {
-      page: 1,
-      limit: 10,
-      filters: {},
-      sort: { key: 'pageCode', direction: 'asc' },
-    },
+    initialQuery,
   });
 
   const filters: FilterDefinition[] = [
@@ -53,11 +55,7 @@ export default function DynamicPagesPage() {
 
   const resolvedErrorMessage = (() => {
     if (!error) return null;
-    try {
-      return tCommon(error.i18nKey ?? 'server_error');
-    } catch {
-      return error.message;
-    }
+    return errorMessage(error);
   })();
 
   return (
@@ -89,8 +87,10 @@ export default function DynamicPagesPage() {
         onRetry={refetch}
         t={t}
         onQueryChange={onQueryChange}
-        newButton={{ label: tCommon('actions.create'), href: '/dynamic-pages/new' }}
-        rowActions={(row) => [{ label: tCommon('actions.edit'), href: `/dynamic-pages/${row.id}` }]}
+        newButton={{ label: tCommon('actions.create'), href: `/${locale}/dynamic-pages/new` }}
+        rowActions={(row) => [
+          { label: tCommon('actions.edit'), href: `/${locale}/dynamic-pages/${row.id}` },
+        ]}
       />
     </Container>
   );

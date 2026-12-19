@@ -1,4 +1,9 @@
-import { useTranslations } from 'next-intl';
+'use client';
+
+import { useState } from 'react';
+import { HttpAuthRepository } from '@piar/auth-infra-client';
+import { backofficeBaseUrl } from '@/lib/backoffice-http';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { KeyRound } from 'lucide-react';
 import { AuthCard, AuthPage, Label, Input, Button, Text } from '@piar/ui-components';
@@ -8,7 +13,22 @@ import { AuthCard, AuthPage, Label, Input, Button, Text } from '@piar/ui-compone
  * Allows users to request a password reset link
  */
 export default function ForgotPasswordPage() {
+  const locale = useLocale();
   const t = useTranslations('auth.forgotPassword');
+  const [state, setState] = useState<'idle' | 'pending' | 'accepted' | 'error'>('idle');
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state === 'pending') return;
+    const email = String(new FormData(event.currentTarget).get('email') ?? '').trim();
+    setState('pending');
+    try {
+      const result = await new HttpAuthRepository(backofficeBaseUrl()).forgotPassword({ email });
+      setState(result.success ? 'accepted' : 'error');
+    } catch {
+      setState('error');
+    }
+  }
 
   return (
     <AuthPage>
@@ -26,7 +46,7 @@ export default function ForgotPasswordPage() {
                 size="inline"
                 className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
               >
-                <Link href="/login">
+                <Link href={`/${locale}/login`}>
                   <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
                     {t('backToLogin')}
                   </Text>
@@ -41,7 +61,7 @@ export default function ForgotPasswordPage() {
                 size="inline"
                 className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
               >
-                <Link href="/register">
+                <Link href={`/${locale}/register`}>
                   <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
                     {t('signUp')}
                   </Text>
@@ -51,13 +71,23 @@ export default function ForgotPasswordPage() {
           </div>
         }
       >
-        <form className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
+          {state === 'accepted' && <p role="status">{t('accepted')}</p>}
+          {state === 'error' && <p role="alert">{t('error')}</p>}
           <div>
             <Label htmlFor="email">{t('email')}</Label>
-            <Input id="email" type="email" placeholder="you@example.com" required />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              maxLength={254}
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+            />
           </div>
 
-          <Button type="submit" variant="primary" className="w-full">
+          <Button disabled={state === 'pending'} type="submit" variant="primary" className="w-full">
             {t('submit')}
           </Button>
         </form>

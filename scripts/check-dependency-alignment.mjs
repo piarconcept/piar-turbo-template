@@ -8,6 +8,7 @@ const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const ignoredDirectories = new Set([
   '.git',
   '.next',
+  '.runtime',
   '.pnpm-store',
   '.serverless',
   '.turbo',
@@ -19,8 +20,8 @@ const ignoredDirectories = new Set([
 ]);
 
 const expected = {
-  next: '15.5.28',
-  nextPeer: '>=15.5.28 <16',
+  next: '15.5.29',
+  nextPeer: '>=15.5.29 <16',
   react: '19.1.0',
   reactDom: '19.1.0',
   nodeTypes: '^24.13.3',

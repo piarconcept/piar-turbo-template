@@ -2,7 +2,7 @@ import type {
   IDynamicPageRepository,
   UpdateDynamicPagePayload,
 } from '@piar/dynamic-page-configuration';
-import { DynamicPageEntity, NotFoundError } from '@piar/domain-models';
+import { DynamicPageEntity } from '@piar/domain-models';
 
 export interface UpdateDynamicPageUseCase {
   execute(payload: UpdateDynamicPagePayload): Promise<DynamicPageEntity>;
@@ -14,10 +14,6 @@ export class UpdateDynamicPageUseCaseExecuter implements UpdateDynamicPageUseCas
   constructor(private readonly repository: IDynamicPageRepository) {}
 
   async execute(payload: UpdateDynamicPagePayload): Promise<DynamicPageEntity> {
-    const existing = await this.repository.getById(payload.id);
-    if (!existing) {
-      throw new NotFoundError('DynamicPage', payload.id, 'dynamic_page_not_found');
-    }
     return this.repository.update(payload);
   }
 }

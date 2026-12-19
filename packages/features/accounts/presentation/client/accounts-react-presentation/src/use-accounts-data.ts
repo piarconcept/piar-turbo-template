@@ -38,5 +38,5 @@ export function useAccountsData<T>(load: () => Promise<T> | undefined) {
     };
   }, [load, revision]);
 
-  return { data, error, loading, retry };
+  return { data, setData, error, loading, retry };
 }

@@ -14,6 +14,7 @@ declare module 'next-auth' {
   }
 
   interface Session {
+    draftScope?: string;
     user: {
       id: string;
       email: string;
@@ -26,6 +27,7 @@ declare module 'next-auth' {
 
 declare module 'next-auth/jwt' {
   interface JWT {
+    draftScope?: string;
     id: string;
     email: string;
     role: string;

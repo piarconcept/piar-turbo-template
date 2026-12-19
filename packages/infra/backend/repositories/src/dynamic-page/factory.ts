@@ -1,53 +1,80 @@
-import type { DeepPartial } from 'typeorm';
-import type {
-  DynamicPageEntityProps,
-  DynamicPageHero,
-  DynamicPageSection,
-  DynamicPageSeo,
-  DynamicPageStatus,
+import {
+  DynamicPageEntity,
+  dynamicPageSchema,
+  SUPPORTED_LANGUAGES,
+  ValidationError,
 } from '@piar/domain-models';
 import type { DynamicPageOrmEntity } from './orm.entity';
 
-export type DynamicPageRecord = DeepPartial<DynamicPageOrmEntity>;
+// Historical editors stored translated fields as a locale dictionary. Convert known
+// fields on read only. Keep arbitrary metadata and unrelated content untouched.
+const translationFields = new Set([
+  'title',
+  'subtitle',
+  'description',
+  'eyebrow',
+  'label',
+  'imageAlt',
+]);
+
+function readEditorialContent(value: unknown, key = ''): unknown {
+  if (key === 'metadata' || value == null) return value;
+  if (Array.isArray(value)) return value.map((item) => readEditorialContent(item));
+  if (typeof value !== 'object') return value;
+  const entries = Object.entries(value);
+  if (
+    translationFields.has(key) &&
+    entries.every(([lang]) => SUPPORTED_LANGUAGES.some((language) => language === lang))
+  ) {
+    return entries.map(([language, text]) => ({ language, value: text }));
+  }
+  return Object.fromEntries(
+    entries.map(([field, item]) => [field, readEditorialContent(item, field)]),
+  );
+}
 
 export class DynamicPageFactory {
-  static toDomain(data: DynamicPageRecord): DynamicPageEntityProps {
-    return {
-      id: data.id ?? '',
-      pageCode: data.pageCode ?? '',
-      slug: data.slug ?? '',
-      status: (data.status as DynamicPageStatus | null) ?? undefined,
-      hero: (data.hero as DynamicPageHero) ?? { title: [] },
-      sections: (data.sections as DynamicPageSection[] | null) ?? undefined,
-      seo: (data.seo as DynamicPageSeo | null) ?? undefined,
-      isActive: data.isActive ?? undefined,
-      webPriority: data.webPriority ?? undefined,
-      showOnPublicWeb: data.showOnPublicWeb ?? undefined,
-      metadata: (data.metadata as Record<string, unknown> | null) ?? undefined,
-      createdAt: (data.createdAt as Date | undefined) ?? new Date(),
-      updatedAt: (data.updatedAt as Date | undefined) ?? new Date(),
+  static toDomain(row: DynamicPageOrmEntity): DynamicPageEntity {
+    const { id, createdAt, updatedAt, ...fields } = row;
+    const stored = {
+      ...fields,
+      status: row.status ?? undefined,
+      isActive: row.isActive ?? undefined,
+      showOnPublicWeb: row.showOnPublicWeb ?? undefined,
+      webPriority: row.webPriority ?? undefined,
+      metadata: row.metadata ?? undefined,
+      sections: row.sections ?? undefined,
+      seo: row.seo ?? undefined,
     };
+    let content = dynamicPageSchema.safeParse(stored);
+    if (!content.success) {
+      content = dynamicPageSchema.safeParse({
+        ...stored,
+        hero: readEditorialContent(row.hero),
+        sections: readEditorialContent(stored.sections),
+        seo: readEditorialContent(stored.seo),
+      });
+    }
+    if (!content.success || !createdAt || !updatedAt)
+      throw new ValidationError('Invalid stored page');
+    return new DynamicPageEntity({ id, createdAt, updatedAt, ...content.data });
   }
 
-  static fromDomain(entity: DynamicPageEntityProps): DynamicPageRecord {
+  static fromDomain(page: DynamicPageEntity): DynamicPageOrmEntity {
     return {
-      id: entity.id,
-      pageCode: entity.pageCode,
-      slug: entity.slug,
-      status: entity.status ?? undefined,
-      hero: (entity.hero as unknown) ?? null,
-      sections: (entity.sections as unknown) ?? null,
-      seo: (entity.seo as unknown) ?? null,
-      isActive: entity.isActive ?? undefined,
-      webPriority: entity.webPriority ?? undefined,
-      showOnPublicWeb: entity.showOnPublicWeb ?? undefined,
-      metadata: (entity.metadata as Record<string, unknown> | null) ?? null,
-      createdAt: entity.createdAt ?? new Date(),
-      updatedAt: entity.updatedAt ?? new Date(),
+      id: page.id,
+      pageCode: page.pageCode,
+      slug: page.slug,
+      status: page.status ?? null,
+      hero: page.hero,
+      sections: page.sections ?? null,
+      seo: page.seo ?? null,
+      isActive: page.isActive ?? null,
+      webPriority: page.webPriority ?? null,
+      showOnPublicWeb: page.showOnPublicWeb ?? null,
+      metadata: page.metadata ?? null,
+      createdAt: page.createdAt,
+      updatedAt: page.updatedAt,
     };
-  }
-
-  static toDomainList(dataList: DynamicPageRecord[]): DynamicPageEntityProps[] {
-    return dataList.map((data) => DynamicPageFactory.toDomain(data));
   }
 }

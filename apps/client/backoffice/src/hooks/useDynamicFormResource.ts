@@ -1,127 +1,59 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { HttpClientError } from '@piar/infra-client-common-http';
-import { HttpClient, readHttpClientError } from '@piar/infra-client-common-http';
+import { useMemo } from 'react';
+import { submitFormCommand } from '@/lib/submit-form-command';
+import { useLatestRequest } from './useLatestRequest';
+import { readHttpClientError } from '@piar/infra-client-common-http';
+import { backofficeHttp } from '@/lib/backoffice-http';
+import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
 
-export interface UseDynamicFormResourceOptions<_TEntity> {
-  /** Resource path in BFF, e.g. `/clients` */
+interface ResourceOptions {
   path: string;
-  /** Access token used to send the Authorization header */
   accessToken?: string;
-  /** Base URL for the Backoffice BFF (optional override) */
   baseUrl?: string;
-  /** ID of the entity to fetch in edit mode (optional) */
   id?: string;
 }
 
 export function useDynamicFormResource<TEntity>({
   path,
   accessToken,
-  baseUrl: baseUrlProp,
+  baseUrl,
   id,
-}: UseDynamicFormResourceOptions<TEntity>) {
-  const envBaseUrl = process.env.NEXT_PUBLIC_BACKOFFICE_BFF_URL;
-  const runtimeBaseUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
-  const localFallback = process.env.NODE_ENV !== 'production' ? 'http://localhost:5050' : undefined;
-  const baseUrl = (baseUrlProp ?? envBaseUrl ?? localFallback ?? runtimeBaseUrl ?? '').replace(
-    /\/$/,
-    '',
+}: ResourceOptions) {
+  const { errorMessage } = useBackofficeTranslations();
+  const http = useMemo(
+    () => (accessToken ? backofficeHttp(accessToken, baseUrl) : undefined),
+    [accessToken, baseUrl],
   );
+  const endpoint = id ? `${path}/${encodeURIComponent(id)}` : path;
 
-  const http = useMemo(() => {
-    const client = new HttpClient(baseUrl);
-    if (accessToken) client.setBearerToken(accessToken);
-    return client;
-  }, [baseUrl, accessToken]);
+  const request = useMemo(
+    () => (id && http ? () => http.get<TEntity>(endpoint) : undefined),
+    [id, http, endpoint],
+  );
+  const { data: entity, loading, error, retry, replace } = useLatestRequest(request);
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<HttpClientError | null>(null);
-  const [entity, setEntity] = useState<TEntity | null>(null);
+  function save(command: () => object) {
+    return submitFormCommand<TEntity>({
+      http,
+      endpoint,
+      command,
+      editing: Boolean(id),
+      errorMessage,
+      onUpdated: (data) => replace({ data }),
+    });
+  }
 
-  const findById = useCallback(async () => {
-    if (!accessToken) return null;
-
-    setLoading(true);
-    setError(null);
-
+  async function remove() {
+    if (!http || !id) return false;
     try {
-      const result = await http.get<TEntity>(`${path}/${id}`);
-      setEntity(result);
-      return result;
-    } catch (e) {
-      setError(readHttpClientError(e));
-      return null;
-    } finally {
-      setLoading(false);
+      await http.delete(endpoint);
+      return true;
+    } catch (reason) {
+      replace({ error: readHttpClientError(reason) });
+      return false;
     }
-  }, [accessToken, http, id, path]);
+  }
 
-  const create = useCallback(
-    async (payload: unknown) => {
-      if (!accessToken) return null;
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        return await http.post<TEntity>(path, payload);
-      } catch (e) {
-        setError(readHttpClientError(e));
-        return null;
-      } finally {
-        setLoading(false);
-      }
-    },
-    [accessToken, http, path],
-  );
-
-  const update = useCallback(
-    async (id: string, payload: unknown) => {
-      if (!accessToken) return null;
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        return await http.patch<TEntity>(`${path}/${id}`, payload);
-      } catch (e) {
-        setError(readHttpClientError(e));
-        return null;
-      } finally {
-        setLoading(false);
-      }
-    },
-    [accessToken, http, path],
-  );
-
-  const remove = useCallback(
-    async (id: string) => {
-      if (!accessToken) return null;
-
-      setLoading(true);
-      setError(null);
-
-      try {
-        await http.delete(`${path}/${id}`);
-        return true;
-      } catch (e) {
-        setError(readHttpClientError(e));
-        return null;
-      } finally {
-        setLoading(false);
-      }
-    },
-    [accessToken, http, path],
-  );
-
-  useEffect(() => {
-    if (id) {
-      void findById();
-    }
-  }, [findById, id]);
-
-  const clearError = useCallback(() => setError(null), []);
-
-  return { create, update, remove, loading, error, clearError, findById, entity };
+  return { save, remove, loading, error, findById: retry, entity };
 }

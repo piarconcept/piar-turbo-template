@@ -1,4 +1,4 @@
-import { DynamicModule, Module, Provider } from '@nestjs/common';
+import { DynamicModule, Module, type ModuleMetadata } from '@nestjs/common';
 import { ContactSubmissionPort } from '@piar/domain-models';
 import { ContactSubmissionRepositoryAdapter } from '@piar/contact-infra-backend';
 import {
@@ -7,20 +7,15 @@ import {
 } from '../use-cases';
 import { WebContactSubmissionController } from '../controllers';
 
-export interface WebContactSubmissionModuleOptions {
-  contactSubmissionPort: Provider<ContactSubmissionPort>;
-}
-
 @Module({
   controllers: [WebContactSubmissionController],
 })
 export class WebContactSubmissionModule {
-  static register(options: WebContactSubmissionModuleOptions): DynamicModule {
+  static register(imports: ModuleMetadata['imports']): DynamicModule {
     return {
       module: WebContactSubmissionModule,
-      imports: [],
+      imports,
       providers: [
-        options.contactSubmissionPort,
         {
           provide: ContactSubmissionRepositoryAdapter,
           useFactory: (contactSubmissionPort: ContactSubmissionPort) =>

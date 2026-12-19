@@ -4,6 +4,10 @@
 export interface CommonMessages {
   // Navigation
   nav: {
+    menu: string;
+    expandSidebar: string;
+    collapseSidebar: string;
+    notifications: string;
     home: string;
     about: string;
     programs: string;
@@ -42,6 +46,7 @@ export interface CommonMessages {
 
   // General
   general: {
+    confirmDelete: string;
     yes: string;
     no: string;
     ok: string;
@@ -53,7 +58,20 @@ export interface CommonMessages {
     unsavedChanges: string;
   };
 
-  table: { actions: string };
+  table: { actions: string; page: string; of: string; previous: string };
+  server_error: string;
+  network_error: string;
+  unauthorized: string;
+  account_last_admin_required: string;
+  account_cannot_demote_self: string;
+  account_cannot_delete_self: string;
+  account_code_exists: string;
+  account_email_exists: string;
+  account_not_found: string;
+  invalid_credentials: string;
+  invalid_refresh_token: string;
+  missing_page_title: string;
+  account_version_conflict: string;
 
   // Footer & Layout
   home: string;

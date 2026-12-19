@@ -10,7 +10,7 @@ async function fixture(overrides = {}) {
   await mkdir(path.join(root, 'app'), { recursive: true });
   await writeFile(
     path.join(root, 'app/package.json'),
-    JSON.stringify({ dependencies: { next: overrides.next ?? '15.5.28' } }),
+    JSON.stringify({ dependencies: { next: overrides.next ?? '15.5.29' } }),
   );
   await writeFile(
     path.join(root, '.env.example'),
@@ -18,11 +18,11 @@ async function fixture(overrides = {}) {
   );
   await writeFile(
     path.join(root, 'pnpm-workspace.yaml'),
-    `overrides:\n  next: 15.5.28\n  sharp: 0.35.5\n`,
+    `overrides:\n  next: 15.5.29\n  sharp: 0.35.5\n`,
   );
   await writeFile(
     path.join(root, 'pnpm-lock.yaml'),
-    `packages:\n  next@15.5.28: {}\n  sharp@0.35.5: {}\n`,
+    `packages:\n  next@15.5.29: {}\n  sharp@0.35.5: {}\n`,
   );
   return root;
 }

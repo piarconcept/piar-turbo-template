@@ -44,19 +44,25 @@ packages/
 
 1. The [backoffice Account route](<../../apps/client/backoffice/src/app/[locale]/(dashboard)/accounts/[id]/view.tsx>)
    injects its authenticated repository and navigation into the React view. The view reads the
-   profile with `getById` and submits only editable fields through `update`.
+   profile with `getById` and submits changed fields and the original `expectedUpdatedAt` version through `update`.
 2. The React adapter sends `PATCH /accounts/{id}`. The Nest controller requires a JWT and admin
-   role. The [update DTO](../../packages/features/accounts/presentation/api/accounts-nest-presentation/src/dto/update-account.dto.ts)
+   role from the current database record. The [update DTO](../../packages/features/accounts/presentation/api/accounts-nest-presentation/src/dto/update-account.dto.ts)
    checks HTTP shapes and lengths before `UpdateAccountUseCase.execute` calls the feature port.
-3. The Nest adapter derives the actor from the verified request. It permits self-editing while
-   preventing self-demotion. The adapter asks `AccountPort.update` to apply the profile patch.
-4. The PostgreSQL adapter loads the current row, constructs the domain entity, applies the patch,
+3. The Nest adapter derives the actor from the verified request. The domain policy permits self-editing and prevents self-demotion. The adapter asks `AccountPort.update` to apply the profile patch.
+4. The PostgreSQL adapter checks the actor and version under the write lock, constructs the entity, applies the patch,
    checks uniqueness and [administrator write consistency](../architecture/fixes/account-write-consistency.md),
    and commits. An omitted email is unchanged. A null email clears the stored value. Authentication
    hashes stay in the persistence adapter.
 5. The Nest adapter returns the public profile. The React adapter decodes it and updates the view.
    List requests preserve paging, sorting, search, and role filters. A successful delete returns
    `204` with an empty body. See the [BFF route map](bff-architecture.md).
+
+Use [shared list types](../../packages/domain/models/src/entities/base/base.port.ts) and
+[parse the HTTP query](../../packages/infra/backend/common/security/src/list-query.ts) with an
+explicit sort and filter allowlist. Define field labels and controls in
+[UI fields](../../packages/ui/fields/src). Domain errors carry codes and reasons. The
+[transport mapping](../../packages/infra/common/http-errors/src/index.ts) owns public messages
+and HTTP statuses. Keep Nest, React, TypeORM, Swagger and translation catalogs outside the domain.
 
 ## Add or migrate a feature
 

@@ -9,9 +9,17 @@ export interface PaginationProps {
   limit: number;
   onPageChange: (page: number) => void;
   className?: string;
+  labels?: { page: string; of: string; previous: string; next: string };
 }
 
-export function Pagination({ page, total, limit, onPageChange, className }: PaginationProps) {
+export function Pagination({
+  page,
+  total,
+  limit,
+  onPageChange,
+  className,
+  labels,
+}: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, limit)));
   const canPrev = page > 1;
   const canNext = page < totalPages;
@@ -19,8 +27,8 @@ export function Pagination({ page, total, limit, onPageChange, className }: Pagi
   return (
     <div className={clsx('flex items-center justify-between gap-3', className)}>
       <div className="text-xs text-gray-500">
-        Page <span className="font-semibold text-gray-700">{page}</span> of{' '}
-        <span className="font-semibold text-gray-700">{totalPages}</span>
+        {labels?.page ?? 'Page'} <span className="font-semibold text-gray-700">{page}</span>{' '}
+        {labels?.of ?? 'of'} <span className="font-semibold text-gray-700">{totalPages}</span>
       </div>
 
       <div className="flex items-center gap-2">
@@ -31,7 +39,7 @@ export function Pagination({ page, total, limit, onPageChange, className }: Pagi
           disabled={!canPrev}
           onClick={() => onPageChange(page - 1)}
         >
-          Prev
+          {labels?.previous ?? 'Previous'}
         </Button>
         <Button
           type="button"
@@ -40,7 +48,7 @@ export function Pagination({ page, total, limit, onPageChange, className }: Pagi
           disabled={!canNext}
           onClick={() => onPageChange(page + 1)}
         >
-          Next
+          {labels?.next ?? 'Next'}
         </Button>
       </div>
     </div>

@@ -16,7 +16,7 @@ export class ReactAccountsRepositoryAdapter implements AccountsRepository {
     const role = filters?.role;
     const url = buildDynamicTableUrl('/accounts', {
       ...query,
-      filters: typeof role === 'string' ? { role } : undefined,
+      filters: typeof role === 'string' || Array.isArray(role) ? { role } : undefined,
     });
 
     const result = await this.http.get<PaginatedAccounts>(url);
@@ -35,9 +35,17 @@ export class ReactAccountsRepositoryAdapter implements AccountsRepository {
     return decodeAccount(await this.http.get<unknown>(this.accountPath(id)));
   }
 
-  async update(id: AccountId, { accountCode, email, role }: UpdateAccountPayload) {
+  async update(
+    id: AccountId,
+    { accountCode, email, role, expectedUpdatedAt }: UpdateAccountPayload,
+  ) {
     return decodeAccount(
-      await this.http.patch<unknown>(this.accountPath(id), { accountCode, email, role }),
+      await this.http.patch<unknown>(this.accountPath(id), {
+        accountCode,
+        email,
+        role,
+        expectedUpdatedAt,
+      }),
     );
   }
 

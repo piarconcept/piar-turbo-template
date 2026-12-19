@@ -1,3 +1,4 @@
+import { ErrorCodeHttpStatus } from '@piar/http-errors';
 import { ApplicationError } from '@piar/domain-models';
 
 /**
@@ -15,8 +16,8 @@ export function formatErrorMessage(
 ): string {
   if (error instanceof ApplicationError) {
     // Use i18nKey if available and translation function provided
-    if (error.i18nKey && t) {
-      return t(error.i18nKey, error.message);
+    if (error.reason && t) {
+      return t(error.reason, error.message);
     }
     return error.message;
   }
@@ -29,35 +30,14 @@ export function formatErrorMessage(
  * Format error for logging/debugging
  */
 export function formatErrorForLogging(error: unknown): Record<string, unknown> {
-  if (error instanceof ApplicationError) {
-    return {
-      code: error.code,
-      message: error.message,
-      statusCode: error.statusCode,
-      details: error.details,
-      i18nKey: error.i18nKey,
-      timestamp: error.timestamp,
-    };
-  }
-
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      stack: error.stack,
-    };
-  }
-
-  return {
-    error: String(error),
-  };
+  return error instanceof ApplicationError &&
+    Object.prototype.hasOwnProperty.call(ErrorCodeHttpStatus, error.code)
+    ? { code: error.code, statusCode: ErrorCodeHttpStatus[error.code] }
+    : { statusCode: 500 };
 }
 
-/**
- * Get user-friendly error title based on status code
- */
 export function getErrorTitle(error: ApplicationError, t?: TranslationFunction): string {
-  const statusCode = error.statusCode;
+  const statusCode = ErrorCodeHttpStatus[error.code];
 
   if (t) {
     // Try to get translated title

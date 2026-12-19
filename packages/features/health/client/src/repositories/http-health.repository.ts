@@ -1,88 +1,57 @@
 import type { IHealthRepository, HealthStatus } from '@piar/health-configuration';
 
-/**
- * HTTP implementation of Health Repository for frontend
- * Uses fetch API to communicate with backend
- */
+function isHealthStatus(value: unknown): value is HealthStatus {
+  if (!value || typeof value !== 'object') return false;
+  const { status, service, timestamp, checks, version } = value as Partial<HealthStatus>;
+  return (
+    (status === 'ok' || status === 'error' || status === 'degraded') &&
+    typeof service === 'string' &&
+    typeof timestamp === 'string' &&
+    Number.isFinite(Date.parse(timestamp)) &&
+    (version === undefined || typeof version === 'string') &&
+    (checks === undefined ||
+      (Array.isArray(checks) &&
+        checks.every(
+          (check) =>
+            check &&
+            typeof check.name === 'string' &&
+            (check.status === 'ok' || check.status === 'error') &&
+            (check.message === undefined || typeof check.message === 'string'),
+        )))
+  );
+}
+
 export class HttpHealthRepository implements IHealthRepository {
-  /**
-   * Get health status from a service
-   */
-  async getHealth(serviceUrl: string): Promise<HealthStatus> {
-    try {
-      const response = await fetch(serviceUrl);
-
-      if (!response.ok) {
-        return {
-          status: 'error',
-          timestamp: new Date().toISOString(),
-          service: serviceUrl,
-        };
-      }
-
-      const data = await response.json();
-      return data as HealthStatus;
-    } catch (error) {
-      return {
-        status: 'error',
-        timestamp: new Date().toISOString(),
-        service: serviceUrl,
-        checks: [
-          {
-            name: 'connection',
-            status: 'error',
-            message: error instanceof Error ? error.message : 'Unknown error',
-          },
-        ],
-      };
-    }
+  getHealth(serviceUrl: string): Promise<HealthStatus> {
+    return this.getHealthWithTimeout(serviceUrl, 5000);
   }
 
-  /**
-   * Get health status with timeout
-   */
   async getHealthWithTimeout(serviceUrl: string, timeout: number): Promise<HealthStatus> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
-
     try {
-      const response = await fetch(serviceUrl, {
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        return {
-          status: 'error',
-          timestamp: new Date().toISOString(),
-          service: serviceUrl,
-        };
+      const response = await fetch(serviceUrl, { signal: controller.signal });
+      // Readiness failures still carry structured checks in the 503 response.
+      if (response.ok || response.status === 503) {
+        const data: unknown = await response.json();
+        if (isHealthStatus(data) && (response.ok || data.status === 'error')) return data;
       }
-
-      const data = await response.json();
-      return data as HealthStatus;
-    } catch (error) {
+    } catch {
+      // Do not surface transport details or response bodies to the UI.
+    } finally {
       clearTimeout(timeoutId);
-
-      const isTimeout = error instanceof Error && error.name === 'AbortError';
-
-      return {
-        status: 'error',
-        timestamp: new Date().toISOString(),
-        service: serviceUrl,
-        checks: [
-          {
-            name: 'connection',
-            status: 'error',
-            message: isTimeout
-              ? 'Request timeout'
-              : error instanceof Error
-                ? error.message
-                : 'Unknown error',
-          },
-        ],
-      };
     }
+    return {
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      service: serviceUrl,
+      checks: [
+        {
+          name: 'connection',
+          status: 'error',
+          message: controller.signal.aborted ? 'Request timeout' : 'Health check failed',
+        },
+      ],
+    };
   }
 }

@@ -1,124 +1,63 @@
-import {
+import type {
+  AuthSession,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
   IAuthRepository,
   LoginRequest,
   LoginResponse,
   RegisterRequest,
   RegisterResponse,
-  ForgotPasswordRequest,
-  ForgotPasswordResponse,
+  RefreshSessionRequest,
+  RefreshSessionResponse,
   UpdateUserRoleRequest,
   UpdateUserRoleResponse,
-  AuthSession,
-  RefreshSessionRequest,
 } from '@piar/auth-configuration';
-import { AccountEntity, AccountEntityProps } from '@piar/domain-models';
+import { AccountEntity, type AccountEntityProps } from '@piar/domain-models';
 import { HttpClient } from '@piar/infra-client-common-http';
 
-interface BackendLoginResponse {
-  account: AccountEntityProps;
-  session: AuthSession;
-}
-
-interface BackendRegisterResponse {
-  account: AccountEntityProps;
-}
+type AccountResponse = { account: AccountEntityProps };
 
 export class HttpAuthRepository implements IAuthRepository {
-  private httpClient: HttpClient;
+  private readonly httpClient: HttpClient;
 
-  constructor(baseUrl: string) {
+  constructor(
+    baseUrl: string,
+    private readonly accessToken?: string,
+  ) {
     this.httpClient = new HttpClient(baseUrl);
+    if (accessToken) this.httpClient.setBearerToken(accessToken);
   }
 
   async login(payload: LoginRequest): Promise<LoginResponse> {
-    // Validate payload
-    if (!payload.email || !payload.password) {
-      throw new Error(
-        JSON.stringify({
-          i18n: 'missing_credentials',
-          message: 'Email and password are required',
-          statusCode: 400,
-        }),
-      );
-    }
-
-    const response = await this.httpClient.post<BackendLoginResponse>('/auth/login', payload);
-
-    return this.mapBackendLoginResponseToDomain(response);
+    const { account, session } = await this.httpClient.post<
+      AccountResponse & { session: AuthSession }
+    >('/auth/login', payload);
+    return { account: new AccountEntity(account), session };
   }
 
-  async refresh(payload: RefreshSessionRequest): Promise<AuthSession> {
-    if (!payload.refreshToken) {
-      throw new Error(
-        JSON.stringify({
-          i18n: 'missing_refresh_token',
-          message: 'Refresh token is required',
-          statusCode: 400,
-        }),
-      );
-    }
-
-    return this.httpClient.post<AuthSession>('/auth/refresh', payload);
+  async refresh(payload: RefreshSessionRequest): Promise<RefreshSessionResponse> {
+    const { account, ...session } = await this.httpClient.post<AccountResponse & AuthSession>(
+      '/auth/refresh',
+      payload,
+    );
+    return { ...session, account: new AccountEntity(account) };
   }
 
   async register(payload: RegisterRequest): Promise<RegisterResponse> {
-    if (!payload.accountCode || !payload.email || !payload.password) {
-      throw new Error(
-        JSON.stringify({
-          i18n: 'missing_fields',
-          message: 'Account code, email, and password are required',
-          statusCode: 400,
-        }),
-      );
-    }
-
-    const response = await this.httpClient.post<BackendRegisterResponse>('/auth/register', payload);
-
-    return {
-      account: new AccountEntity(response.account),
-    };
+    const { account } = await this.httpClient.post<AccountResponse>('/auth/register', payload);
+    return { account: new AccountEntity(account) };
   }
 
-  async forgotPassword(payload: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
-    // Validate payload
-    if (!payload.email) {
-      throw new Error(
-        JSON.stringify({
-          i18n: 'missing_email',
-          message: 'Email is required',
-          statusCode: 400,
-        }),
-      );
-    }
-
-    await this.httpClient.post('/auth/forgot-password', payload);
-
-    return {
-      success: true,
-      message: 'Password reset email sent successfully',
-    };
+  forgotPassword(payload: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
+    return this.httpClient.post<ForgotPasswordResponse>('/auth/forgot-password', payload);
   }
 
-  async updateUserRole(payload: UpdateUserRoleRequest): Promise<UpdateUserRoleResponse> {
-    if (!payload.userId || !payload.role) {
-      throw new Error(
-        JSON.stringify({
-          i18n: 'missing_fields',
-          message: 'User ID and role are required',
-          statusCode: 400,
-        }),
-      );
-    }
-
-    const response = await this.httpClient.patch<BackendRegisterResponse>('/auth/roles', payload);
-
-    return {
-      account: new AccountEntity(response.account),
-    };
-  }
-
-  private mapBackendLoginResponseToDomain(response: BackendLoginResponse): LoginResponse {
-    const account = new AccountEntity(response.account);
-    return { account, session: response.session };
+  async updateUserRole({ userId, role }: UpdateUserRoleRequest): Promise<UpdateUserRoleResponse> {
+    if (!this.accessToken) throw new Error('An administrator session is required.');
+    const { account } = await this.httpClient.patch<AccountResponse>('/auth/roles', {
+      userId,
+      role,
+    });
+    return { account: new AccountEntity(account) };
   }
 }

@@ -15,7 +15,6 @@ describe('ApplicationError', () => {
     expect(error).toBeInstanceOf(Error);
     expect(error.code).toBe(ErrorCode.BAD_REQUEST);
     expect(error.message).toBe('Invalid input');
-    expect(error.statusCode).toBe(400);
     expect(error.timestamp).toBeDefined();
   });
 
@@ -26,32 +25,16 @@ describe('ApplicationError', () => {
     expect(error.details).toEqual(details);
   });
 
-  it('should serialize to JSON', () => {
-    const error = new ApplicationError(ErrorCode.NOT_FOUND, 'User not found', { id: '123' });
-    const json = error.toJSON();
-
-    expect(json).toEqual({
-      code: ErrorCode.NOT_FOUND,
-      message: 'User not found',
-      statusCode: 404,
-      details: { id: '123' },
-      timestamp: error.timestamp,
-    });
-  });
-
-  it('should create from JSON', () => {
-    const json = {
-      code: ErrorCode.UNAUTHORIZED,
-      message: 'Token expired',
-      statusCode: 401,
-      timestamp: '2026-01-23T10:00:00.000Z',
-    };
-
-    const error = ApplicationError.fromJSON(json);
-
-    expect(error.code).toBe(ErrorCode.UNAUTHORIZED);
-    expect(error.message).toBe('Token expired');
-    expect(error.statusCode).toBe(401);
+  it('keeps the business reason independent of transport', () => {
+    const error = new ApplicationError(
+      ErrorCode.CONFLICT,
+      'Account changed',
+      undefined,
+      'account_version_conflict',
+    );
+    expect(error.reason).toBe('account_version_conflict');
+    expect(error).not.toHaveProperty('statusCode');
+    expect(error).not.toHaveProperty('toJSON');
   });
 });
 
@@ -61,7 +44,6 @@ describe('UnauthorizedError', () => {
 
     expect(error.code).toBe(ErrorCode.UNAUTHORIZED);
     expect(error.message).toBe('Unauthorized');
-    expect(error.statusCode).toBe(401);
   });
 
   it('should create with custom message', () => {
@@ -105,7 +87,7 @@ describe('ResourceAlreadyExistsError', () => {
   it('should create with identifier', () => {
     const error = new ResourceAlreadyExistsError('Email', 'user@example.com');
 
+    expect(error.code).toBe(ErrorCode.RESOURCE_ALREADY_EXISTS);
     expect(error.message).toBe("Email with id 'user@example.com' already exists");
-    expect(error.statusCode).toBe(409);
   });
 });

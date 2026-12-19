@@ -9,8 +9,9 @@ function apiOrigin(): string | undefined {
   return url.origin;
 }
 
-export function buildContentSecurityPolicy(): string {
-  const scripts = ["'self'", "'unsafe-inline'"];
+export function buildContentSecurityPolicy(nonce?: string): string {
+  const scripts = ["'self'"];
+  if (nonce) scripts.push(`'nonce-${nonce}'`);
   if (process.env.NODE_ENV !== 'production') scripts.push("'unsafe-eval'");
 
   const connections = ["'self'", apiOrigin()].filter(Boolean).join(' ');

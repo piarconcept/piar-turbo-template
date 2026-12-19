@@ -15,8 +15,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "dev": "tsc --watch",
-    "test": "echo 'No tests for comming soon package'",
-    "test:coverage": "echo 'No tests for comming soon package'"
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
     "@piar/messages": "workspace:*",
@@ -29,9 +29,12 @@
     "eslint": "^9.39.2",
     "react-dom": "19.1.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.31.1"
+    "typescript-eslint": "^8.31.1",
+    "vitest": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12",
+    "@types/react-dom": "^19.0.2"
   },
   "peerDependencies": {
-    "next": ">=15.5.28 <16"
+    "next": ">=15.5.29 <16"
   }
 }

@@ -81,7 +81,18 @@ function collectTestFiles(directoryPath, results) {
     }
 
     if (testFilePattern.test(entry.name)) {
-      results.push(entry.name);
+      const content = fs.readFileSync(path.join(directoryPath, entry.name), 'utf8');
+      if (
+        /\b(?:it|test)\s*(?:\.|\()/.test(content) &&
+        /\b(?:expect|expectTypeOf|assert)\s*[.(<]/.test(content)
+      ) {
+        results.push(entry.name);
+      } else {
+        errors.push(
+          path.relative(repoRoot, path.join(directoryPath, entry.name)) +
+            ' needs a test and an assertion.',
+        );
+      }
     }
   }
 }
@@ -144,6 +155,13 @@ const workspacePackages = workspacePackageDirectories
   .map((packageDirectory) => {
     const manifestPath = path.join(packageDirectory, 'package.json');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const configPath = path.join(packageDirectory, 'vitest.config.ts');
+    if (
+      fs.existsSync(configPath) &&
+      /exclude\s*:\s*\[\s*['"]\*\*\/\*['"]/.test(fs.readFileSync(configPath, 'utf8'))
+    ) {
+      errors.push(path.relative(repoRoot, configPath) + ' must not exclude every test.');
+    }
     const testFiles = [];
     collectTestFiles(packageDirectory, testFiles);
 

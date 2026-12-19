@@ -11,7 +11,7 @@ const inputVariants = cva(
     variants: {
       variant: {
         default:
-          'border-gray-300 bg-white focus:border-[var(--color-primary-blue)] focus:ring-[var(--color-primary-blue)]',
+          'border-gray-300 bg-white focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)]',
         error: 'border-red-500 bg-white focus:border-red-500 focus:ring-red-500',
         success: 'border-green-500 bg-white focus:border-green-500 focus:ring-green-500',
       },

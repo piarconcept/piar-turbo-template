@@ -1,4 +1,5 @@
 export interface DashboardMessages {
+  management: string;
   title: string;
   subtitle: string;
   recentActivity: string;

@@ -28,24 +28,25 @@
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest --run --passWithNoTests",
-    "test:coverage": "vitest --run --coverage --passWithNoTests"
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
     "@piar/domain-models": "workspace:*",
-    "@piar/ui-components": "workspace:*"
+    "@piar/ui-components": "workspace:*",
+    "@piar/http-errors": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.9.3",
-    "vitest": "^2.1.9",
+    "vitest": "^4.1.12",
     "jsdom": "^25.0.0"
   },
   "peerDependencies": {
-    "next": ">=15.5.28 <16",
+    "next": ">=15.5.29 <16",
     "react": "^19.0.0",
     "react-dom": "19.1.0"
   }

@@ -1,4 +1,4 @@
-import { DynamicModule, Module, Provider } from '@nestjs/common';
+import { DynamicModule, Module, type ModuleMetadata } from '@nestjs/common';
 import { DynamicPagePort } from '@piar/domain-models';
 import { DynamicPageRepositoryAdapter } from '@piar/dynamic-page-infra-backend';
 import {
@@ -14,28 +14,20 @@ import {
   GetDynamicPageUseCaseExecuter,
   ListDynamicPagesUseCase,
   ListDynamicPagesUseCaseExecuter,
-  NormalizeDynamicPagesUseCase,
-  NormalizeDynamicPagesUseCaseExecuter,
   UpdateDynamicPageUseCase,
   UpdateDynamicPageUseCaseExecuter,
 } from '../use-cases';
 import { DynamicPageController } from '../controllers';
 
-export interface DynamicPageModuleOptions {
-  dynamicPagePort: Provider<DynamicPagePort>;
-}
-
 @Module({
   controllers: [DynamicPageController],
 })
 export class DynamicPageModule {
-  static register(options: DynamicPageModuleOptions): DynamicModule {
+  static register(imports: ModuleMetadata['imports']): DynamicModule {
     return {
       module: DynamicPageModule,
-      imports: [],
+      imports,
       providers: [
-        // Infrastructure Ports
-        options.dynamicPagePort,
         // Repositories
         {
           provide: DynamicPageRepositoryAdapter,
@@ -84,12 +76,6 @@ export class DynamicPageModule {
           provide: DeleteDynamicPageUseCase,
           useFactory: (repository: DynamicPageRepositoryAdapter) =>
             new DeleteDynamicPageUseCaseExecuter(repository),
-          inject: [DynamicPageRepositoryAdapter],
-        },
-        {
-          provide: NormalizeDynamicPagesUseCase,
-          useFactory: (repository: DynamicPageRepositoryAdapter) =>
-            new NormalizeDynamicPagesUseCaseExecuter(repository),
           inject: [DynamicPageRepositoryAdapter],
         },
       ],

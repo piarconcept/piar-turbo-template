@@ -1,31 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { backofficeBaseUrl } from '@/lib/backoffice-http';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ACCOUNT_CODE_RULES } from '@piar/domain-models';
 import { HttpAuthRepository } from '@piar/auth-infra-client';
 import { AuthCard, AuthPage, Label, Input, Button, Checkbox, Text } from '@piar/ui-components';
-
-interface HttpErrorPayload {
-  message?: string;
-  i18nKey?: string;
-}
-
-function extractErrorMessage(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
-
-  try {
-    const parsed = JSON.parse(error.message) as HttpErrorPayload;
-    if (parsed?.message && typeof parsed.message === 'string') {
-      return parsed.message;
-    }
-  } catch {
-    return undefined;
-  }
-
-  return undefined;
-}
 
 /**
  * Register Page
@@ -34,9 +16,8 @@ function extractErrorMessage(error: unknown): string | undefined {
 export default function RegisterPage() {
   const t = useTranslations('auth.register');
   const router = useRouter();
-  const authRepository = new HttpAuthRepository(
-    process.env.NEXT_PUBLIC_BACKOFFICE_BFF_URL || 'http://localhost:5050',
-  );
+  const locale = useLocale();
+  const tFields = useTranslations('fields');
 
   const [accountCode, setAccountCode] = useState('');
   const [email, setEmail] = useState('');
@@ -50,6 +31,11 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
 
+    if (!ACCOUNT_CODE_RULES.pattern.test(accountCode)) {
+      setError(tFields('validation.account.accountCode'));
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError(t('passwordMismatch'));
       return;
@@ -62,19 +48,18 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      const response = await authRepository.register({
+      const response = await new HttpAuthRepository(backofficeBaseUrl()).register({
         accountCode,
         email,
         password,
       });
       if (response.account) {
-        router.push('/login');
+        router.push(`/${locale}/login`);
       } else {
         setError(t('error'));
       }
-    } catch (error) {
-      const backendMessage = extractErrorMessage(error);
-      setError(backendMessage ?? t('error'));
+    } catch {
+      setError(t('error'));
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +80,7 @@ export default function RegisterPage() {
               size="inline"
               className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
             >
-              <Link href="/login">
+              <Link href={`/${locale}/login`}>
                 <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
                   {t('signIn')}
                 </Text>
@@ -106,7 +91,7 @@ export default function RegisterPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3">
               <Text as="p" variant="bodySmall" className="text-red-600">
                 {error}
               </Text>
@@ -119,6 +104,8 @@ export default function RegisterPage() {
             </Label>
             <Input
               id="accountCode"
+              minLength={ACCOUNT_CODE_RULES.minLength}
+              maxLength={ACCOUNT_CODE_RULES.maxLength}
               type="text"
               placeholder="ACC-001"
               value={accountCode}
@@ -135,6 +122,8 @@ export default function RegisterPage() {
             <Input
               id="email"
               type="email"
+              maxLength={254}
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -150,6 +139,9 @@ export default function RegisterPage() {
             <Input
               id="password"
               type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -165,6 +157,9 @@ export default function RegisterPage() {
             <Input
               id="confirmPassword"
               type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -192,7 +187,7 @@ export default function RegisterPage() {
                 size="inline"
                 className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
               >
-                <Link href="/terms">
+                <Link href={`/${locale}/legal/terms`}>
                   <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
                     {t('termsAndConditions')}
                   </Text>
