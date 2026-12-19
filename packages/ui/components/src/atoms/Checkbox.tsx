@@ -57,8 +57,8 @@ export interface CheckboxProps
  */
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
   ({ className, size, variant, label, wrapperClassName, id, ...props }, ref) => {
-    const checkboxId = id || `checkbox-${Math.random().toString(36).substr(2, 9)}`;
-
+    const generatedId = React.useId();
+    const checkboxId = id ?? generatedId;
     if (label) {
       return (
         <div className={clsx('flex items-center gap-2', wrapperClassName)}>

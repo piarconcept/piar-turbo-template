@@ -18,7 +18,7 @@ export class DynamicPageOrmEntity {
   slug!: string;
 
   @Column({ type: 'text', nullable: true })
-  status?: string;
+  status!: string | null;
 
   @Column({ type: 'jsonb' })
   hero!: unknown;
@@ -30,13 +30,13 @@ export class DynamicPageOrmEntity {
   seo?: unknown | null;
 
   @Column({ type: 'boolean', nullable: true })
-  isActive!: boolean;
+  isActive!: boolean | null;
 
   @Column({ type: 'integer', nullable: true })
-  webPriority!: number;
+  webPriority!: number | null;
 
   @Column({ type: 'boolean', nullable: true, default: false })
-  showOnPublicWeb!: boolean;
+  showOnPublicWeb!: boolean | null;
 
   @Column({ type: 'jsonb', nullable: true })
   metadata?: Record<string, unknown> | null;

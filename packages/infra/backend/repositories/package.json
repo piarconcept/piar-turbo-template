@@ -28,23 +28,26 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest --run",
-    "test:coverage": "vitest --run --coverage"
+    "test:coverage": "vitest --run --coverage",
+    "bootstrap:admin": "node dist/account/bootstrap-admin.js"
   },
   "dependencies": {
     "@nestjs/typeorm": "^11.0.0",
     "typeorm": "^0.3.31",
     "bcryptjs": "^2.4.3",
     "@piar/domain-models": "workspace:*",
-    "@piar/domain-dynamic-form": "workspace:*"
+    "@piar/domain-dynamic-form": "workspace:*",
+    "pg": "^8.13.1",
+    "class-validator": "0.15.1"
   },
   "devDependencies": {
     "@nestjs/common": "^11.0.16",
     "@nestjs/core": "^11.0.16",
     "@types/node": "^24.13.3",
     "@types/bcryptjs": "^2.4.6",
-    "@vitest/coverage-v8": "^2.1.9",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.9.3",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.0.0",

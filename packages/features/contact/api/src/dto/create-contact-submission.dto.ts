@@ -6,7 +6,8 @@ import {
   IsArray,
   IsEmail,
   IsObject,
-  IsOptional,
+  ValidateIf,
+  ValidateBy,
   IsString,
   Matches,
   MaxLength,
@@ -54,7 +55,7 @@ export class CreateContactSubmissionDto implements CreateContactSubmissionPayloa
     description: 'Last visited pages before submission',
     type: [String],
   })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(20)
   @IsString({ each: true })
@@ -66,7 +67,7 @@ export class CreateContactSubmissionDto implements CreateContactSubmissionPayloa
     example: 'es',
     type: String,
   })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(20)
   @Matches(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/)
@@ -77,16 +78,37 @@ export class CreateContactSubmissionDto implements CreateContactSubmissionPayloa
     example: 'web',
     type: String,
   })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(64)
   source?: string;
 
   @ApiPropertyOptional({
     description: 'Additional metadata (user agent, referrer, etc.)',
-    type: Object,
+    type: 'object',
+    maxProperties: 32,
+    additionalProperties: { type: 'string', maxLength: 2048 },
   })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsObject()
+  @ValidateBy({
+    name: 'contactMetadata',
+    validator: {
+      validate(value: unknown) {
+        if (!value || typeof value !== 'object') return false;
+        const entries = Object.entries(value);
+        return (
+          entries.length <= 32 &&
+          entries.every(
+            ([key, text]) =>
+              key.length > 0 &&
+              key.length <= 128 &&
+              typeof text === 'string' &&
+              text.length <= 2048,
+          )
+        );
+      },
+    },
+  })
   metadata?: Record<string, string>;
 }

@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { ShieldAlert, Clock } from 'lucide-react';
-import { AuthCard, AuthPage, Button, Text } from '@piar/ui-components';
+import { AuthCard, AuthPage, Text } from '@piar/ui-components';
 import { LogoutButton } from '@/components/auth/logout-button';
 
 /**
@@ -25,20 +24,8 @@ export default function UnauthorizedPage() {
         }
         className="border-orange-200 bg-orange-50"
         footer={
-          <Text as="p" variant="bodySmall" className="text-gray-500">
-            {t('needHelp')}{' '}
-            <Button
-              asChild
-              variant="ghost"
-              size="inline"
-              className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
-            >
-              <Link href="/contact">
-                <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
-                  {t('contactSupport')}
-                </Text>
-              </Link>
-            </Button>
+          <Text variant="bodySmall">
+            {t('needHelp')} {t('contactSupport')}
           </Text>
         }
       >

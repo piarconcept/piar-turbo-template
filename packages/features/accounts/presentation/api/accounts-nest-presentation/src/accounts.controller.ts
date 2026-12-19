@@ -6,6 +6,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  ParseUUIDPipe,
   Patch,
   Query,
   UseGuards,
@@ -49,6 +50,7 @@ export class AccountsController {
 
   @Get()
   @ApiOperation({ summary: 'List accounts' })
+  @ApiResponse({ status: 400, description: 'Invalid search, filter or pagination parameters' })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
   @ApiQuery({ name: 'searchQuery', required: false, type: String })
@@ -62,10 +64,11 @@ export class AccountsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get account by ID' })
+  @ApiResponse({ status: 400, description: 'Invalid account ID' })
   @ApiOkResponse({ type: AccountResponseDto })
   @ApiResponse({ status: 404, description: 'Account not found' })
-  getById(@Param('id') id: string): Promise<GetAccountResponse> {
-    return this.getAccount.execute(id);
+  getById(@Param('id', ParseUUIDPipe) id: string): Promise<GetAccountResponse> {
+    return this.getAccount.execute(id.toLowerCase());
   }
 
   @Patch(':id')
@@ -73,22 +76,23 @@ export class AccountsController {
   @ApiOkResponse({ type: AccountResponseDto })
   @ApiResponse({ status: 400, description: 'Invalid profile payload' })
   @ApiResponse({ status: 404, description: 'Account not found' })
-  @ApiResponse({ status: 409, description: 'Account code or email already exists' })
-  @ApiResponse({ status: 422, description: 'Cannot demote the last administrator' })
+  @ApiResponse({ status: 409, description: 'Stale profile or duplicate account code or email' })
+  @ApiResponse({ status: 422, description: 'The last administrator must retain access' })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() payload: UpdateAccountDto,
   ): Promise<UpdateAccountResponse> {
-    return this.updateAccount.execute({ id, payload });
+    return this.updateAccount.execute({ id: id.toLowerCase(), payload });
   }
 
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete account' })
+  @ApiResponse({ status: 400, description: 'Invalid account ID' })
   @ApiNoContentResponse({ description: 'Account deleted' })
   @ApiResponse({ status: 404, description: 'Account not found' })
   @ApiResponse({ status: 422, description: 'Cannot delete the last administrator' })
-  delete(@Param('id') id: string): Promise<void> {
-    return this.deleteAccount.execute(id);
+  delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.deleteAccount.execute(id.toLowerCase());
   }
 }

@@ -6,6 +6,7 @@ import type {
   LoginRequest,
   LoginResponse,
   RefreshSessionRequest,
+  RefreshSessionResponse,
   RegisterRequest,
   RegisterResponse,
   UpdateUserRoleRequest,
@@ -13,54 +14,25 @@ import type {
 } from '@piar/auth-configuration';
 import {
   AccountEntity,
-  ForbiddenError,
+  authorizeAccountWrite,
   InvalidCredentialsError,
-  ResourceAlreadyExistsError,
   NotFoundError,
-  AccountPort,
+  type AccountId,
+  type AccountPort,
 } from '@piar/domain-models';
-import { JwtTokenService } from '@piar/infra-backend-common-security';
-
-const DEFAULT_ACCESS_EXPIRES_IN = process.env.JWT_EXPIRES_IN ?? '1h';
-const DEFAULT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
-
-const EXPIRY_REGEX = /^(\d+)(s|m|h|d)$/i;
-
-function resolveExpiryMs(expiresIn: string | number, fallbackMs: number): number {
-  if (typeof expiresIn === 'number' && Number.isFinite(expiresIn)) {
-    return expiresIn * 1000;
-  }
-
-  if (typeof expiresIn === 'string') {
-    const match = expiresIn.trim().match(EXPIRY_REGEX);
-    if (match) {
-      const value = Number(match[1]);
-      const unit = match[2].toLowerCase();
-      if (!Number.isFinite(value)) return fallbackMs;
-      const unitMs =
-        unit === 's'
-          ? 1000
-          : unit === 'm'
-            ? 60 * 1000
-            : unit === 'h'
-              ? 60 * 60 * 1000
-              : 24 * 60 * 60 * 1000;
-      return value * unitMs;
-    }
-  }
-
-  return fallbackMs;
-}
+import type { JwtTokenService } from '@piar/infra-backend-common-security';
+import type { AuthConfig } from '../auth-config';
 
 export class AuthRepository implements IAuthRepository {
   constructor(
     private readonly accountPort: AccountPort,
     private readonly tokenService: JwtTokenService,
+    private readonly config: AuthConfig,
+    private readonly getActorId: () => AccountId | undefined,
   ) {}
 
   async login(payload: LoginRequest): Promise<LoginResponse> {
-    const account = await this.accountPort.getByEmail(payload.email);
-
+    const account = await this.accountPort.authenticate(payload.email, payload.password);
     if (!account) {
       throw new InvalidCredentialsError(
         'Invalid email or password',
@@ -68,139 +40,69 @@ export class AuthRepository implements IAuthRepository {
         'invalid_credentials',
       );
     }
-
-    const passwordMatches = await this.accountPort.comparePassword(payload.email, payload.password);
-    if (!passwordMatches) {
-      throw new InvalidCredentialsError(
-        'Invalid email or password',
-        undefined,
-        'invalid_credentials',
-      );
-    }
-    return {
-      account,
-      session: this.createSession(account, payload.rememberMe),
-    };
+    return { account, session: this.createSession(account, payload.rememberMe) };
   }
 
-  async refresh(payload: RefreshSessionRequest): Promise<AuthSession> {
-    const refreshToken = payload.refreshToken?.trim();
-    if (!refreshToken) {
-      throw new InvalidCredentialsError(
-        'Invalid refresh token',
-        undefined,
-        'invalid_refresh_token',
-      );
-    }
-
-    let decoded: Awaited<ReturnType<JwtTokenService['verify']>>;
-    try {
-      decoded = await this.tokenService.verify(refreshToken);
-    } catch {
-      throw new InvalidCredentialsError(
-        'Invalid refresh token',
-        undefined,
-        'invalid_refresh_token',
-      );
-    }
-    if (decoded?.tokenType && decoded.tokenType !== 'refresh') {
-      throw new InvalidCredentialsError(
-        'Invalid refresh token',
-        undefined,
-        'invalid_refresh_token',
-      );
-    }
-
+  async refresh(payload: RefreshSessionRequest): Promise<RefreshSessionResponse> {
+    const decoded = await this.tokenService.verify(payload.refreshToken, 'refresh');
     const account = await this.accountPort.getById(decoded.accountId);
     if (!account) {
-      throw new NotFoundError('User', decoded.accountId, 'user_not_found');
+      throw new InvalidCredentialsError(
+        'Invalid refresh token',
+        undefined,
+        'invalid_refresh_token',
+      );
     }
-
-    return this.createSession(account, true);
+    return { ...this.createSession(account, true), account };
   }
 
   async register(payload: RegisterRequest): Promise<RegisterResponse> {
-    const existing = await this.accountPort.getByEmail(payload.email);
-
-    if (existing) {
-      throw new ResourceAlreadyExistsError('Email', payload.email, 'email_exists');
-    }
-
-    const existingCode = await this.accountPort.getByAccountCode(payload.accountCode);
-    if (existingCode) {
-      throw new ResourceAlreadyExistsError(
-        'Account code',
-        payload.accountCode,
-        'account_code_exists',
-      );
-    }
-
     const account = await this.accountPort.create(
       new AccountEntity({ id: '', accountCode: payload.accountCode, email: payload.email }),
       payload.password,
+      this.config.localBootstrap,
     );
     return { account };
   }
 
-  async forgotPassword(payload: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
-    await this.accountPort.getByEmail(payload.email);
-
+  async forgotPassword(_payload: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
     return {
       success: true,
-      message: 'If an account exists, password reset instructions will be sent.',
+      message:
+        'Request received. Recovery instructions depend on the configured delivery provider.',
     };
   }
 
-  async updateUserRole(payload: UpdateUserRoleRequest): Promise<UpdateUserRoleResponse> {
-    if (!payload.actorAccountId) {
-      throw new ForbiddenError('Authenticated administrator context is required');
-    }
-
-    if (payload.userId === payload.actorAccountId && payload.role !== 'admin') {
-      throw new ForbiddenError('Administrators cannot demote their own account');
-    }
-
-    const account = await this.accountPort.update(payload.userId, { role: payload.role });
-    if (!account) {
-      throw new NotFoundError('User', payload.userId, 'user_not_found');
-    }
-
+  async updateUserRole({ userId, role }: UpdateUserRoleRequest): Promise<UpdateUserRoleResponse> {
+    const actorId = authorizeAccountWrite(this.getActorId(), userId, 'update', role);
+    const account = await this.accountPort.update(userId.toLowerCase(), { role }, { actorId });
+    if (!account) throw new NotFoundError('Account', userId, 'account_not_found');
     return { account };
   }
 
   private createSession(account: AccountEntity, rememberMe = false): AuthSession {
-    const accessExpiresMs = resolveExpiryMs(DEFAULT_ACCESS_EXPIRES_IN, 60 * 60 * 1000);
-    const accessExpiresAt = new Date(Date.now() + accessExpiresMs).toISOString();
-    return {
-      token: this.tokenService.sign(
-        {
-          accountId: account.id,
-          email: account.email,
-          role: account.role,
-          tokenType: 'access',
-        },
-        { expiresIn: DEFAULT_ACCESS_EXPIRES_IN },
-      ),
-      expiresAt: accessExpiresAt,
-      ...(rememberMe ? this.createRefreshSessionPayload(account) : {}),
+    const iat = Math.floor(Date.now() / 1000);
+    const claims = {
+      accountId: account.id,
+      email: account.email,
+      role: account.role ?? 'user',
+      iat,
     };
-  }
-
-  private createRefreshSessionPayload(
-    account: AccountEntity,
-  ): Pick<AuthSession, 'refreshToken' | 'refreshExpiresAt'> {
-    const refreshExpiresMs = resolveExpiryMs(DEFAULT_REFRESH_EXPIRES_IN, 30 * 24 * 60 * 60 * 1000);
-    const refreshExpiresAt = new Date(Date.now() + refreshExpiresMs).toISOString();
-    const refreshToken = this.tokenService.sign(
-      {
-        accountId: account.id,
-        email: account.email,
-        role: account.role,
-        tokenType: 'refresh',
-      },
-      { expiresIn: DEFAULT_REFRESH_EXPIRES_IN },
-    );
-
-    return { refreshToken, refreshExpiresAt };
+    const { accessSeconds, refreshSeconds } = this.config;
+    const session: AuthSession = {
+      token: this.tokenService.sign(
+        { ...claims, tokenType: 'access' },
+        { expiresIn: accessSeconds },
+      ),
+      expiresAt: new Date((iat + accessSeconds) * 1000).toISOString(),
+    };
+    if (rememberMe) {
+      session.refreshToken = this.tokenService.sign(
+        { ...claims, tokenType: 'refresh' },
+        { expiresIn: refreshSeconds },
+      );
+      session.refreshExpiresAt = new Date((iat + refreshSeconds) * 1000).toISOString();
+    }
+    return session;
   }
 }

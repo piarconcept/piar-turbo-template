@@ -1,4 +1,4 @@
-import type { EntityFieldsConfig } from '@piar/domain-fields';
+import type { EntityFieldsConfig } from '@piar/ui-fields';
 
 export type DynamicFormMode = 'create' | 'edit' | 'view';
 
@@ -6,7 +6,9 @@ export type DynamicFormValues = Record<string, unknown>;
 
 export interface DynamicFormAutosaveOptions {
   enabled?: boolean;
+  /** Supply a session- and operator-specific key and an explicit allowlist of non-sensitive scalar fields. */
   storageKey: string;
+  fields: readonly string[];
   debounceMs?: number;
   restoreDraftOnMount?: boolean;
 }

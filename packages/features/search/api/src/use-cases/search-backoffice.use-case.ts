@@ -1,33 +1,24 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { AccountPort, type AccountEntityProps } from '@piar/domain-models';
+import type { AccountPort, AccountEntityProps } from '@piar/domain-models';
 import type {
   BackofficeSearchCollection,
   BackofficeSearchItem,
   BackofficeSearchResponse,
   SearchBackofficeInput,
-} from '../types';
+} from '@piar/search-configuration';
 
 const DEFAULT_LIMIT_PER_COLLECTION = 6;
 const MAX_LIMIT_PER_COLLECTION = 50;
 
-interface SearchBackofficeUseCaseOutput extends BackofficeSearchResponse {}
-
 export interface SearchBackofficeUseCase {
-  execute(input: SearchBackofficeInput): Promise<SearchBackofficeUseCaseOutput>;
+  execute(input: SearchBackofficeInput): Promise<BackofficeSearchResponse>;
 }
 
 export const SearchBackofficeUseCase = Symbol('SearchBackofficeUseCase');
 
-@Injectable()
 export class SearchBackofficeUseCaseExecuter implements SearchBackofficeUseCase {
-  private readonly logger = new Logger(SearchBackofficeUseCaseExecuter.name);
+  constructor(private readonly accountPort: Pick<AccountPort, 'list'>) {}
 
-  constructor(
-    @Inject(AccountPort)
-    private readonly accountPort: AccountPort,
-  ) {}
-
-  async execute(input: SearchBackofficeInput): Promise<SearchBackofficeUseCaseOutput> {
+  async execute(input: SearchBackofficeInput): Promise<BackofficeSearchResponse> {
     const normalizedQuery = input.query.trim();
 
     if (!normalizedQuery) {
@@ -56,34 +47,25 @@ export class SearchBackofficeUseCaseExecuter implements SearchBackofficeUseCase 
     query: string,
     limitPerCollection: number,
   ): Promise<BackofficeSearchCollection> {
-    try {
-      const result = await this.accountPort.list({
-        page: 1,
-        limit: limitPerCollection,
-        searchQuery: query,
-        sort: {
-          key: 'updatedAt',
-          direction: 'desc',
-        },
-      });
+    const result = await this.accountPort.list({
+      page: 1,
+      limit: limitPerCollection,
+      searchQuery: query,
+      sort: {
+        key: 'updatedAt',
+        direction: 'desc',
+      },
+    });
 
-      const items = result.rows
-        .map((account) => this.toAccountSearchItem(account))
-        .filter((item): item is BackofficeSearchItem => Boolean(item));
+    const items = result.rows
+      .map((account) => this.toAccountSearchItem(account))
+      .filter((item): item is BackofficeSearchItem => Boolean(item));
 
-      return {
-        key: 'accounts',
-        total: result.total,
-        items,
-      };
-    } catch (error) {
-      this.logger.error('Search failed for accounts collection', error);
-      return {
-        key: 'accounts',
-        total: 0,
-        items: [],
-      };
-    }
+    return {
+      key: 'accounts',
+      total: result.total,
+      items,
+    };
   }
 
   private toAccountSearchItem(account: AccountEntityProps): BackofficeSearchItem | null {

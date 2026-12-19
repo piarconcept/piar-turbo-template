@@ -8,4 +8,4 @@ export * from './controllers';
 export * from './use-cases';
 
 // Types
-export * from './types';
+export * from '@piar/search-configuration';

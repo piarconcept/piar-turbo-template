@@ -26,7 +26,8 @@ export default async function DashboardLayout({
   const session = await auth();
 
   // Verify user has admin role (double-check server-side)
-  if (!session || session.user?.role !== 'admin') {
+  if (!session?.user) redirect(`/${locale}/login`);
+  if (session.user.role !== 'admin') {
     redirect(`/${locale}/unauthorized`);
   }
 
@@ -36,7 +37,7 @@ export default async function DashboardLayout({
     ...dashboardAsideConfig,
     navigation: [
       {
-        title: 'Dashboard',
+        title: t.dashboard,
         routes: [
           {
             label: t.dashboard,
@@ -51,7 +52,7 @@ export default async function DashboardLayout({
         ],
       },
       {
-        title: 'Management',
+        title: messages.dashboard.management,
         routes: [
           {
             label: t.accounts,
@@ -77,9 +78,17 @@ export default async function DashboardLayout({
     <Layout
       config={{
         type: 'dashboard',
-        header: dashboardHeaderConfig,
+        header: {
+          ...dashboardHeaderConfig,
+          actions: { ...dashboardHeaderConfig.actions, showNotifications: false },
+        },
         aside: dashboardNav,
-        footer: dashboardFooterConfig,
+        footer: {
+          ...dashboardFooterConfig,
+          sections: [
+            { routes: [{ label: messages.legal.index.cookiesLabel, href: '/legal/cookies' }] },
+          ],
+        },
       }}
       locale={locale}
     >

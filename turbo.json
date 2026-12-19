@@ -2,13 +2,23 @@
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": [".nvmrc", "scripts/prepare-workspace.mjs"],
   "tasks": {
-    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
-    "test:watch": { "dependsOn": ["^build"], "cache": false, "persistent": true },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "test:watch": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "build/**", "dist/**", "out/**", ".serverless/**"]
     },
-    "typecheck": { "dependsOn": ["^build", "^typecheck"] },
+    "typecheck": {
+      "dependsOn": ["^build", "^typecheck"]
+    },
     "lint": {
       "dependsOn": ["^lint"],
       "cache": true
@@ -16,12 +26,14 @@
     "test": {
       "dependsOn": ["^build"],
       "cache": false,
-      "outputs": []
+      "outputs": [],
+      "passThroughEnv": ["ACCOUNT_TEST_DATABASE_URL", "REQUIRE_POSTGRES_TESTS"]
     },
     "test:coverage": {
       "dependsOn": ["^build"],
       "cache": false,
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**"],
+      "passThroughEnv": ["ACCOUNT_TEST_DATABASE_URL", "REQUIRE_POSTGRES_TESTS"]
     }
   }
 }

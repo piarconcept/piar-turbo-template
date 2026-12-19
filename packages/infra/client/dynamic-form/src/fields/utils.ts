@@ -1,4 +1,4 @@
-import type { FieldOption } from '@piar/domain-fields';
+import type { FieldOption } from '@piar/ui-fields';
 
 function translate(t: ((key: string) => string) | undefined, key?: string) {
   if (!key) return '';

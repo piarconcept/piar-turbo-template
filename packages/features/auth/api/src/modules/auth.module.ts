@@ -1,6 +1,11 @@
-import { DynamicModule, Module, ModuleMetadata } from '@nestjs/common';
-import { AuthRepository } from '@piar/auth-infra-backend';
-import { JwtTokenService, SecurityModule } from '@piar/infra-backend-common-security';
+import { DynamicModule, Module, ModuleMetadata, Scope } from '@nestjs/common';
+import { REQUEST } from '@nestjs/core';
+import { AuthRepository, resolveAuthConfig, type AuthConfig } from '@piar/auth-infra-backend';
+import {
+  JwtTokenService,
+  SecurityModule,
+  type JwtPayload,
+} from '@piar/infra-backend-common-security';
 import { AuthController } from '../controllers/auth.controller';
 import {
   ForgotPasswordUseCase,
@@ -17,6 +22,8 @@ import {
 import { AccountPort } from '@piar/domain-models';
 import { resolveJwtSecret } from '../security/resolve-jwt-secret';
 
+const AUTH_CONFIG = Symbol('AuthConfig');
+
 @Module({
   controllers: [AuthController],
 })
@@ -26,17 +33,20 @@ export class AuthModule {
       module: AuthModule,
       imports: [
         ...(imports ?? []),
-        SecurityModule.register({
-          secret: resolveJwtSecret(),
-          expiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
-        }),
+        SecurityModule.register(() => ({ secret: resolveJwtSecret() }), imports),
       ],
       providers: [
+        { provide: AUTH_CONFIG, useFactory: () => resolveAuthConfig(process.env) },
         {
           provide: AuthRepository,
-          useFactory: (accountPort: AccountPort, tokenService: JwtTokenService) =>
-            new AuthRepository(accountPort, tokenService),
-          inject: [AccountPort, JwtTokenService],
+          scope: Scope.REQUEST,
+          useFactory: (
+            accountPort: AccountPort,
+            tokenService: JwtTokenService,
+            config: AuthConfig,
+            request: { user?: JwtPayload },
+          ) => new AuthRepository(accountPort, tokenService, config, () => request.user?.accountId),
+          inject: [AccountPort, JwtTokenService, AUTH_CONFIG, REQUEST],
         },
         {
           provide: LoginUseCase,

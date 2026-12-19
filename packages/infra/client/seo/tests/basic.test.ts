@@ -158,3 +158,13 @@ describe('SEOValidator', () => {
     expect(score).toBeLessThanOrEqual(100);
   });
 });
+
+it('escapes HTML delimiters in structured data without changing the content', () => {
+  const name = 'News </script> & more >';
+  const schema = SchemaBuilder.organization({ name, url: 'https://example.com' });
+  const single = SchemaBuilder.toJsonLd(schema);
+  const graph = SchemaBuilder.combineSchemas([schema]);
+  expect(single + graph).not.toMatch(/[<>&]/);
+  expect(JSON.parse(single).name).toBe(name);
+  expect(JSON.parse(graph)['@graph'][0].name).toBe(name);
+});

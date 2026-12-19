@@ -11,17 +11,24 @@ const defaultPreferences: CookiePreferences = {
   marketing: false,
 };
 
-const safeParse = (raw: string | null): CookieConsentState | null => {
+export const parseConsent = (raw: string | null): CookieConsentState | null => {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as CookieConsentState;
-    if (!parsed || !parsed.preferences || !parsed.updatedAt) return null;
+    if (
+      !parsed?.preferences ||
+      typeof parsed.updatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(parsed.updatedAt)) ||
+      typeof parsed.preferences.analytics !== 'boolean' ||
+      typeof parsed.preferences.marketing !== 'boolean'
+    )
+      return null;
     return {
-      status: parsed.status,
+      status: deriveStatus(parsed.preferences),
       preferences: {
         necessary: true,
-        analytics: Boolean(parsed.preferences.analytics),
-        marketing: Boolean(parsed.preferences.marketing),
+        analytics: parsed.preferences.analytics,
+        marketing: parsed.preferences.marketing,
       },
       updatedAt: parsed.updatedAt,
     };
@@ -38,8 +45,8 @@ const deriveStatus = (preferences: CookiePreferences): CookieConsentStatus => {
 
 const normalizePreferences = (preferences: Partial<CookiePreferences>): CookiePreferences => ({
   necessary: true,
-  analytics: Boolean(preferences.analytics),
-  marketing: Boolean(preferences.marketing),
+  analytics: preferences.analytics === true,
+  marketing: preferences.marketing === true,
 });
 
 export interface UseCookieConsentOptions {
@@ -52,8 +59,11 @@ export const useCookieConsent = (options: UseCookieConsentOptions = {}) => {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    const stored = safeParse(globalThis?.localStorage?.getItem(storageKey) ?? null);
-    setConsent(stored);
+    try {
+      setConsent(parseConsent(globalThis.localStorage.getItem(storageKey)));
+    } catch {
+      setConsent(null);
+    }
     setIsReady(true);
   }, [storageKey]);
 
@@ -65,7 +75,11 @@ export const useCookieConsent = (options: UseCookieConsentOptions = {}) => {
         updatedAt: new Date().toISOString(),
       };
       setConsent(next);
-      globalThis?.localStorage?.setItem(storageKey, JSON.stringify(next));
+      try {
+        globalThis.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Keep the user's choice for this page when browser storage is unavailable.
+      }
     },
     [storageKey],
   );

@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import type { AccountId, AccountsRepository } from '@piar/accounts-repository';
 import type { DynamicQuery } from '@piar/domain-dynamic-form';
-import { accountEntityFieldsConfig } from '@piar/domain-fields';
+import { accountEntityFieldsConfig } from '@piar/ui-fields';
 import { DynamicTable } from '@piar/infra-client-dynamic-form';
 import type { SupportedLanguage } from '@piar/messages';
 import { Container, Text } from '@piar/ui-components';
@@ -33,12 +33,6 @@ export function AccountsListView({
   const load = useCallback(() => repository?.list(query), [repository, query]);
   const { data, error, loading, retry } = useAccountsData(load);
 
-  const rows =
-    data?.rows.map((row) => ({
-      ...row,
-      role: row.role ? t(`options.account.role.${row.role}.label`) : undefined,
-    })) ?? [];
-
   return (
     <Container className="py-8 px-0" padding="none">
       <div className="mb-4 flex items-center gap-3">
@@ -57,7 +51,7 @@ export function AccountsListView({
           { key: 'role', label: 'fields.account.role.label' },
           { key: 'updatedAt', label: 'fields.base.updatedAt.label' },
         ]}
-        rows={rows}
+        rows={data?.rows.map((row) => ({ ...row })) ?? []}
         total={data?.total ?? 0}
         query={query}
         loading={loading || sessionLoading}
@@ -70,8 +64,8 @@ export function AccountsListView({
             label: 'fields.account.role.label',
             type: 'select',
             options: [
-              { value: 'admin', label: t('options.account.role.admin.label') },
-              { value: 'user', label: t('options.account.role.user.label') },
+              { value: 'admin', label: 'options.account.role.admin.label' },
+              { value: 'user', label: 'options.account.role.user.label' },
             ],
           },
         ]}

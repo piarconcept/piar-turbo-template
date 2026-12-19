@@ -1,28 +1,10 @@
 import type { ListAccountsRequest } from '@piar/accounts-use-cases';
+import { ACCOUNT_ROLES } from '@piar/domain-models';
+import { readListQuery } from '@piar/infra-backend-common-security';
 
 export function readAccountsQuery(query: Record<string, unknown>): ListAccountsRequest {
-  const { page, limit, searchQuery, sortKey, sortDirection, filters } = query;
-  return {
-    page: typeof page === 'string' ? Number(page) : 1,
-    limit: typeof limit === 'string' ? Number(limit) : 10,
-    searchQuery: typeof searchQuery === 'string' ? searchQuery : undefined,
-    sort:
-      typeof sortKey === 'string' && sortKey
-        ? { key: sortKey, direction: sortDirection === 'desc' ? 'desc' : 'asc' }
-        : undefined,
-    filters: readFilters(filters),
-  };
-}
-
-function readFilters(filters: unknown): Record<string, unknown> | undefined {
-  if (typeof filters !== 'string') return undefined;
-  try {
-    const parsed: unknown = JSON.parse(filters);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-  } catch {
-    return undefined;
-  }
-  return undefined;
+  return readListQuery(query, {
+    sortKeys: ['accountCode', 'email', 'role', 'createdAt', 'updatedAt'],
+    filters: { role: [...ACCOUNT_ROLES] },
+  });
 }

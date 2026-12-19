@@ -17,6 +17,7 @@ export enum ErrorCode {
   TOKEN_INVALID = 'TOKEN_INVALID',
 
   // Resource errors (3xxx)
+  CONFLICT = 'CONFLICT',
   NOT_FOUND = 'NOT_FOUND',
   RESOURCE_ALREADY_EXISTS = 'RESOURCE_ALREADY_EXISTS',
 
@@ -24,22 +25,3 @@ export enum ErrorCode {
   BUSINESS_RULE_VIOLATION = 'BUSINESS_RULE_VIOLATION',
   OPERATION_NOT_ALLOWED = 'OPERATION_NOT_ALLOWED',
 }
-
-/**
- * HTTP status codes for error codes
- */
-export const ErrorCodeHttpStatus: Record<ErrorCode, number> = {
-  [ErrorCode.UNKNOWN_ERROR]: 500,
-  [ErrorCode.INTERNAL_SERVER_ERROR]: 500,
-  [ErrorCode.BAD_REQUEST]: 400,
-  [ErrorCode.VALIDATION_ERROR]: 400,
-  [ErrorCode.UNAUTHORIZED]: 401,
-  [ErrorCode.FORBIDDEN]: 403,
-  [ErrorCode.INVALID_CREDENTIALS]: 401,
-  [ErrorCode.TOKEN_EXPIRED]: 401,
-  [ErrorCode.TOKEN_INVALID]: 401,
-  [ErrorCode.NOT_FOUND]: 404,
-  [ErrorCode.RESOURCE_ALREADY_EXISTS]: 409,
-  [ErrorCode.BUSINESS_RULE_VIOLATION]: 422,
-  [ErrorCode.OPERATION_NOT_ALLOWED]: 403,
-};

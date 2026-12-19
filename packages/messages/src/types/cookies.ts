@@ -8,6 +8,7 @@ export interface CookiesMessages {
     policyLinkLabel: string;
   };
   dialog: {
+    close: string;
     title: string;
     description: string;
     acceptAll: string;

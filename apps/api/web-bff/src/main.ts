@@ -2,10 +2,15 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
-import { resolveAllowedOrigins } from '@piar/infra-backend-common-security';
+import { ConfigService } from '@nestjs/config';
+import type { loadConfigurationParams } from './config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  const { port, origins, swagger } = app
+    .get(ConfigService)
+    .getOrThrow<ReturnType<typeof loadConfigurationParams>['app']>('app');
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -17,13 +22,9 @@ async function bootstrap() {
   );
 
   // Enable CORS for web client
-  app.enableCors({
-    origin: resolveAllowedOrigins(process.env.WEB_CLIENT_URL, ['http://localhost:3000']),
-    credentials: true,
-  });
+  app.enableCors({ origin: origins, credentials: true });
 
-  // Setup Swagger only in development mode
-  if (process.env.NODE_ENV !== 'production') {
+  if (swagger) {
     const config = new DocumentBuilder()
       .setTitle('Web BFF API')
       .setDescription('Backend for Frontend API for the web application')
@@ -44,12 +45,9 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api-docs', app, document);
 
-    console.warn(
-      `📚 Swagger documentation available at: http://localhost:${process.env.PORT || 5010}/api-docs`,
-    );
+    console.warn(`📚 Swagger documentation available at: http://localhost:${port}/api-docs`);
   }
 
-  const port = process.env.PORT || 5010;
   await app.listen(port);
 
   console.warn(`🚀 Web BFF is running on: http://localhost:${port}`);

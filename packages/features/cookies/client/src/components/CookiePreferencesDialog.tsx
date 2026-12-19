@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Button, Checkbox, Container, Text } from '@piar/ui-components';
 import type { CookieDialogMessages, CookiePreferences } from '../types';
 
@@ -27,11 +27,15 @@ export const CookiePreferencesDialog = ({
   onClose,
   policyLink,
 }: CookiePreferencesDialogProps) => {
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!open) return;
+    const current = dialog.current;
+    current?.showModal();
     const original = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      current?.close();
       document.body.style.overflow = original;
     };
   }, [open]);
@@ -39,14 +43,21 @@ export const CookiePreferencesDialog = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+    <dialog
+      ref={dialog}
+      onCancel={onClose}
+      aria-label={messages.title}
+      className="m-auto rounded-2xl backdrop:bg-black/40"
+    >
       <Container width="md" padding="md">
         <button
           type="button"
-          className="absolute inset-0 focus:outline-none"
-          aria-label="Close"
+          className="relative z-10 float-right p-2"
+          aria-label={messages.close}
           onClick={onClose}
-        />
+        >
+          ×
+        </button>
         <div className="relative w-full max-w-2xl rounded-2xl border border-white/40 bg-white/90 p-6 shadow-xl backdrop-blur">
           <div className="space-y-2">
             <Text as="h2" variant="h4" className="text-gray-900">
@@ -69,7 +80,7 @@ export const CookiePreferencesDialog = ({
                   </Text>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <Checkbox checked disabled />
+                  <Checkbox checked disabled aria-label={messages.categories.necessary.title} />
                 </div>
               </div>
             </div>
@@ -131,7 +142,9 @@ export const CookiePreferencesDialog = ({
             </div>
           </div>
           <div className="mt-0 flex flex-col gap-4 border-t border-white/50 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">{policyLink}</div>
+            <div className="flex flex-wrap items-center gap-3" onClick={onClose}>
+              {policyLink}
+            </div>
             <div className="flex flex-wrap gap-3 sm:justify-end">
               <Button variant="ghost" size="sm" onClick={onSave}>
                 {messages.savePreferences}
@@ -140,6 +153,6 @@ export const CookiePreferencesDialog = ({
           </div>
         </div>
       </Container>
-    </div>
+    </dialog>
   );
 };

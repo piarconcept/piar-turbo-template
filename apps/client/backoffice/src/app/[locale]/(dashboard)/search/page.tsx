@@ -16,7 +16,7 @@ function SearchResults() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { tCommon, tDashboard } = useBackofficeTranslations();
+  const { tCommon, tDashboard, errorMessage } = useBackofficeTranslations();
 
   const queryFromUrl = (searchParams.get('q') ?? '').trim();
   const [queryInput, setQueryInput] = useState(queryFromUrl);
@@ -25,7 +25,7 @@ function SearchResults() {
     setQueryInput(queryFromUrl);
   }, [queryFromUrl]);
 
-  const { data, loading, error } = useBackofficeSearch({
+  const { data, loading, error, retry } = useBackofficeSearch({
     query: queryFromUrl,
     locale,
     accessToken: session?.accessToken,
@@ -58,11 +58,7 @@ function SearchResults() {
 
   const renderErrorMessage = () => {
     if (!error) return null;
-    try {
-      return tCommon(error.i18nKey ?? 'server_error');
-    } catch {
-      return error.message;
-    }
+    return errorMessage(error);
   };
 
   const showSessionLoading = status === 'loading';
@@ -87,6 +83,7 @@ function SearchResults() {
           <Input
             value={queryInput}
             onChange={(event) => setQueryInput(event.target.value)}
+            aria-label={tDashboard('search.prompt')}
             placeholder={tDashboard('search.prompt')}
             className="min-w-[260px] flex-1"
           />
@@ -128,6 +125,8 @@ function SearchResults() {
           <AsyncState
             variant="error"
             title={tCommon('status.error')}
+            actionLabel={tCommon('actions.retry')}
+            onAction={retry}
             description={renderErrorMessage() ?? undefined}
           />
         ) : null}

@@ -1,3 +1,4 @@
+import { AccountPort } from '@piar/domain-models';
 import { DynamicModule, Module, ModuleMetadata } from '@nestjs/common';
 import { SearchController } from '../controllers';
 import { SearchBackofficeUseCase, SearchBackofficeUseCaseExecuter } from '../use-cases';
@@ -11,10 +12,10 @@ export class SearchModule {
       module: SearchModule,
       imports,
       providers: [
-        SearchBackofficeUseCaseExecuter,
         {
           provide: SearchBackofficeUseCase,
-          useExisting: SearchBackofficeUseCaseExecuter,
+          inject: [AccountPort],
+          useFactory: (accounts: AccountPort) => new SearchBackofficeUseCaseExecuter(accounts),
         },
       ],
       exports: [],

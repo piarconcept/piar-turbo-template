@@ -1,4 +1,4 @@
-import { FieldType, type FieldConfig } from '@piar/domain-fields';
+import { FieldType, type FieldConfig } from '@piar/ui-fields';
 import { FieldWrapper } from './FieldWrapper';
 import { BooleanField } from './BooleanField';
 import { TextField } from './TextField';
@@ -43,6 +43,7 @@ export function FieldRenderer<TEntity>({
       case FieldType.Boolean:
         return (
           <BooleanField
+            id={key}
             value={value}
             onChange={(next) => setValue(next)}
             disabled={computedDisabled}
@@ -63,6 +64,7 @@ export function FieldRenderer<TEntity>({
       case FieldType.Select:
         return (
           <SelectField
+            id={key}
             value={value}
             onChange={(next) => setValue(next)}
             placeholder={placeholder}
@@ -75,6 +77,7 @@ export function FieldRenderer<TEntity>({
       case FieldType.MultiSelect:
         return (
           <MultiSelectField
+            id={key}
             value={value}
             onChange={(next) => setValue(next)}
             options={field.options}
@@ -86,6 +89,7 @@ export function FieldRenderer<TEntity>({
       case FieldType.Radio:
         return (
           <RadioField
+            id={key}
             value={value}
             onChange={(next) => setValue(next)}
             options={field.options}
@@ -165,6 +169,7 @@ export function FieldRenderer<TEntity>({
       case FieldType.JSON:
         return (
           <JsonEditorField
+            id={key}
             value={value}
             onChange={(next) => setValue(next)}
             disabled={computedDisabled}

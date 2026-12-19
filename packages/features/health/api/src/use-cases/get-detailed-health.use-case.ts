@@ -1,27 +1,39 @@
-import { HealthStatus } from '@piar/health-configuration';
+import type { HealthStatus } from '@piar/health-configuration';
 
-export interface GetDetailedHealthUseCase {
-  execute(): Promise<HealthStatus>;
-}
+export type DatabaseProbe = () => Promise<unknown>;
 
-export const GetDetailedHealthUseCase = Symbol('GetDetailedHealthUseCase');
+export class GetDetailedHealthUseCase {
+  private pending?: Promise<unknown>;
 
-export class GetDetailedHealthUseCaseExecuter implements GetDetailedHealthUseCase {
+  constructor(
+    private readonly probe: DatabaseProbe,
+    private readonly timeoutMs = 2000,
+  ) {}
+
   async execute(): Promise<HealthStatus> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let status: 'ok' | 'error' = 'ok';
+    try {
+      // Share a slow probe. Repeated readiness checks must not exhaust the connection pool.
+      this.pending ??= this.probe().finally(() => {
+        this.pending = undefined;
+      });
+      await Promise.race([
+        this.pending,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Readiness timeout')), this.timeoutMs);
+        }),
+      ]);
+    } catch {
+      status = 'error';
+    } finally {
+      clearTimeout(timer);
+    }
     return {
-      status: 'ok',
+      status,
       timestamp: new Date().toISOString(),
       service: 'health-api',
-      checks: [
-        {
-          name: 'database',
-          status: 'ok',
-        },
-        {
-          name: 'cache',
-          status: 'ok',
-        },
-      ],
+      checks: [{ name: 'database', status }],
     };
   }
 }

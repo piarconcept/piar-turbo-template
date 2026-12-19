@@ -1,46 +1,51 @@
 'use client';
 
+import { useState } from 'react';
+import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { DynamicForm } from '@piar/infra-client-dynamic-form';
-import { FieldType, type EntityFieldsConfig } from '@piar/domain-fields';
+import { DynamicForm, type DynamicFormValues } from '@piar/infra-client-dynamic-form';
+import { FieldType, type EntityFieldsConfig } from '@piar/ui-fields';
+
+const exampleConfig: EntityFieldsConfig<{ name: string; isActive: boolean; tags: string[] }> = {
+  entityName: 'example',
+  fields: [
+    {
+      key: 'name',
+      type: FieldType.Text,
+      label: 'modules.exampleName',
+      required: true,
+      ui: {
+        placeholder: 'modules.examplePlaceholder',
+      },
+    },
+    {
+      key: 'isActive',
+      type: FieldType.Boolean,
+      label: 'modules.exampleActive',
+      defaultValue: true,
+    },
+    {
+      key: 'tags',
+      type: FieldType.MultiSelect,
+      label: 'modules.exampleTags',
+      options: [
+        { value: 'ui', label: 'UI' },
+        { value: 'forms', label: 'modules.exampleForms' },
+        { value: 'tables', label: 'modules.exampleTables' },
+      ],
+    },
+  ],
+};
 
 export default function ModulesPage() {
   const t = useTranslations('modules');
   const params = useParams<{ locale: string }>();
   const locale = params?.locale ?? 'ca';
 
-  const exampleConfig: EntityFieldsConfig<{ name: string; isActive: boolean; tags: string[] }> = {
-    entityName: 'example',
-    fields: [
-      {
-        key: 'name',
-        type: FieldType.Text,
-        label: 'Name',
-        required: true,
-        ui: {
-          placeholder: 'e.g. Example module',
-        },
-      },
-      {
-        key: 'isActive',
-        type: FieldType.Boolean,
-        label: 'Active',
-        defaultValue: true,
-      },
-      {
-        key: 'tags',
-        type: FieldType.MultiSelect,
-        label: 'Tags',
-        options: [
-          { value: 'ui', label: 'UI' },
-          { value: 'forms', label: 'Forms' },
-          { value: 'tables', label: 'Tables' },
-        ],
-      },
-    ],
-  };
+  const [example, setExample] = useState<DynamicFormValues>();
+  const { t: translate } = useBackofficeTranslations();
 
   return (
     <div className="space-y-8">
@@ -60,13 +65,9 @@ export default function ModulesPage() {
             <DynamicForm
               config={exampleConfig}
               mode="create"
-              t={(k) => k}
-              autosave={{ enabled: true, storageKey: 'dynamic-form:modules:example' }}
-              onSubmit={async (values) => {
-                // Example: no backend connected yet.
-                // eslint-disable-next-line no-console
-                console.log('DynamicForm submit', values);
-              }}
+              t={(key) => (key.startsWith('modules.') ? t(key.slice(8)) : translate(key))}
+              values={example}
+              onSubmit={setExample}
             />
           </div>
         </div>

@@ -1,4 +1,4 @@
-import type { SupportedLanguage } from '@piar/messages';
+import type { SupportedLanguage } from '../../common/languages';
 
 export interface I18nTextEntityProps {
   language: SupportedLanguage;

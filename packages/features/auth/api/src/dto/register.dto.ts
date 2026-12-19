@@ -1,3 +1,4 @@
+import { ACCOUNT_CODE_RULES } from '@piar/domain-models';
 import { ApiProperty } from '@nestjs/swagger';
 import type { RegisterRequest } from '@piar/auth-configuration';
 import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -9,12 +10,15 @@ export class RegisterDto implements RegisterRequest {
   @ApiProperty({
     description: 'Unique account code',
     example: 'ACC-001',
+    minLength: ACCOUNT_CODE_RULES.minLength,
+    maxLength: ACCOUNT_CODE_RULES.maxLength,
+    pattern: ACCOUNT_CODE_RULES.pattern.source,
     type: String,
   })
   @IsString()
-  @MinLength(1)
-  @MaxLength(64)
-  @Matches(/^[A-Za-z0-9_-]+$/)
+  @MinLength(ACCOUNT_CODE_RULES.minLength)
+  @MaxLength(ACCOUNT_CODE_RULES.maxLength)
+  @Matches(ACCOUNT_CODE_RULES.pattern)
   accountCode!: string;
 
   @ApiProperty({

@@ -1,36 +1,35 @@
-import { DynamicPageEntityProps, DynamicPagePort, NotFoundError } from '@piar/domain-models';
+import { z } from 'zod';
+import {
+  dynamicPageSchema,
+  isPublicPage,
+  NotFoundError,
+  type DynamicPagePort,
+} from '@piar/domain-models';
 
-export interface GetPublicDynamicPageBySlugUseCase {
-  execute(
-    slug: string,
-    options?: { active?: boolean; publicOnly?: boolean; status?: string },
-  ): Promise<DynamicPageEntityProps>;
-}
+const section = dynamicPageSchema.shape.sections.unwrap().element;
+const group = section.shape.groups.unwrap().element;
+const item = section.shape.items.unwrap().element;
+const items = z.array(item.omit({ metadata: true }).strip()).optional();
+const groups = z.array(group.omit({ metadata: true }).strip().extend({ items })).optional();
 
-export const GetPublicDynamicPageBySlugUseCase = Symbol('GetPublicDynamicPageBySlugUseCase');
+// Only editorial content crosses the public boundary. Strip internal keys at every level.
+export const publicPageSchema = dynamicPageSchema
+  .pick({ slug: true, hero: true, seo: true })
+  .strip()
+  .extend({
+    sections: z
+      .array(section.omit({ metadata: true }).strip().extend({ items, groups }))
+      .optional(),
+  });
+export type PublicPage = z.infer<typeof publicPageSchema>;
 
-export class GetPublicDynamicPageBySlugUseCaseExecuter implements GetPublicDynamicPageBySlugUseCase {
-  constructor(private readonly dynamicPagePort: DynamicPagePort) {}
+export class GetPublicDynamicPageBySlugUseCase {
+  constructor(private readonly pages: Pick<DynamicPagePort, 'getPublicBySlug'>) {}
 
-  async execute(
-    slug: string,
-    options?: { active?: boolean; publicOnly?: boolean; status?: string },
-  ): Promise<DynamicPageEntityProps> {
-    const page = await this.dynamicPagePort.getBySlug(slug);
-    const shouldFilterActive = options?.active !== false;
-    const shouldFilterPublic = options?.publicOnly !== false;
-    const status = options?.status ?? 'published';
-    const shouldFilterStatus = status !== 'any' && status !== 'all' && status !== 'none';
-
-    if (
-      !page ||
-      (shouldFilterActive && page.isActive === false) ||
-      (shouldFilterPublic && page.showOnPublicWeb === false) ||
-      (shouldFilterStatus && page.status !== status)
-    ) {
+  async execute(slug: string): Promise<PublicPage> {
+    const page = await this.pages.getPublicBySlug(slug);
+    if (!page || !isPublicPage(page))
       throw new NotFoundError('DynamicPage', slug, 'dynamic_page_not_found');
-    }
-
-    return page;
+    return publicPageSchema.parse(page);
   }
 }

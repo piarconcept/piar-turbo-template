@@ -1,24 +1,20 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { signOut, useSession } from 'next-auth/react';
-import { LogOut, Mail, Shield, User } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { Mail, Shield, User } from 'lucide-react';
 import { AsyncState, Button, Container, Text } from '@piar/ui-components';
+import { LogoutButton } from '@/components/auth/logout-button';
 import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
   const params = useParams();
   const router = useRouter();
-  const { tCommon, tDashboard } = useBackofficeTranslations();
+  const { t, tCommon, tDashboard } = useBackofficeTranslations();
 
   const localeParam = params.locale;
   const locale = Array.isArray(localeParam) ? localeParam[0] : (localeParam ?? 'en');
-
-  const handleLogout = async () => {
-    await signOut({ redirect: false });
-    router.push(`/${locale}/login`);
-  };
 
   if (status === 'loading') {
     return (
@@ -54,7 +50,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <Text as="h2" variant="h4">
-              {session.user.name || session.user.email || 'User'}
+              {session.user.name || session.user.email || tDashboard('profile.title')}
             </Text>
             <Text variant="bodySmall" className="text-gray-600">
               {session.user.email || '-'}
@@ -92,7 +88,9 @@ export default function ProfilePage() {
                 {tDashboard('profile.role')}
               </Text>
               <div className="mt-1 inline-flex items-center rounded-full bg-[var(--color-primary)]/10 px-3 py-1 text-sm font-medium text-[var(--color-primary)]">
-                {session.user.role || 'user'}
+                {t(
+                  `options.account.role.${session.user.role === 'admin' ? 'admin' : 'user'}.label`,
+                )}
               </div>
             </div>
           </div>
@@ -106,15 +104,7 @@ export default function ProfilePage() {
           >
             {tCommon('actions.back')}
           </Button>
-          <Button
-            type="button"
-            variant="danger"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-2"
-          >
-            <LogOut className="h-4 w-4" />
-            {tDashboard('profile.logout')}
-          </Button>
+          <LogoutButton />
         </div>
       </div>
     </Container>

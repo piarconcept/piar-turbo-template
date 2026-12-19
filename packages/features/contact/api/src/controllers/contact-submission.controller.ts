@@ -3,40 +3,34 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  ParseUUIDPipe,
   Inject,
   Param,
   Patch,
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { DynamicQuery, PaginatedResult } from '@piar/domain-dynamic-form';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { PaginatedResult } from '@piar/domain-dynamic-form';
 import type { ContactSubmissionEntity } from '@piar/domain-models';
-import { AdminGuard, JwtAuthGuard } from '@piar/infra-backend-common-security';
+import { AdminGuard, JwtAuthGuard, readListQuery } from '@piar/infra-backend-common-security';
 import {
   DeleteContactSubmissionUseCase,
   GetContactSubmissionUseCase,
   ListContactSubmissionsUseCase,
   UpdateContactSubmissionUseCase,
 } from '../use-cases';
-import { UpdateContactSubmissionDto } from '../dto';
+import { UpdateContactSubmissionDto, ContactResponseDto, ContactListResponseDto } from '../dto';
 
-function parseFilters(filters?: string): DynamicQuery['filters'] | undefined {
-  if (!filters) return undefined;
-
-  try {
-    const parsed = JSON.parse(filters) as unknown;
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as DynamicQuery['filters'];
-    }
-  } catch {
-    return undefined;
-  }
-
-  return undefined;
-}
-
-@ApiBearerAuth()
+@ApiBearerAuth('JWT-auth')
 @ApiTags('Contact Submissions')
 @UseGuards(JwtAuthGuard, AdminGuard)
 @Controller('contact-submissions')
@@ -54,58 +48,60 @@ export class ContactSubmissionController {
 
   @Get()
   @ApiOperation({ summary: 'List contact submissions' })
-  @ApiResponse({ status: 200, description: 'Contact submissions list (paginated)' })
+  @ApiResponse({
+    status: 200,
+    type: ContactListResponseDto,
+    description: 'Contact submissions list (paginated)',
+  })
+  @ApiQuery({ name: 'page', type: Number, required: false })
+  @ApiQuery({ name: 'limit', type: Number, required: false })
+  @ApiQuery({ name: 'sortKey', type: String, required: false })
+  @ApiQuery({ name: 'sortDirection', enum: ['asc', 'desc'], required: false })
+  @ApiQuery({ name: 'searchQuery', type: String, required: false })
+  @ApiQuery({ name: 'filters', type: String, required: false })
   async list(
-    @Query('page') page = '1',
-    @Query('limit') limit = '10',
-    @Query('searchQuery') searchQuery?: string,
-    @Query('sortKey') sortKey?: string,
-    @Query('sortDirection') sortDirection?: 'asc' | 'desc',
-    @Query('filters') filters?: string,
+    @Query() raw: Record<string, unknown>,
   ): Promise<PaginatedResult<ContactSubmissionEntity>> {
-    const query: DynamicQuery = {
-      page: Number(page),
-      limit: Number(limit),
-      searchQuery: searchQuery || undefined,
-      sort: sortKey
-        ? {
-            key: sortKey,
-            direction: sortDirection === 'desc' ? 'desc' : 'asc',
-          }
-        : undefined,
-      filters: parseFilters(filters),
-    };
-
+    const query = readListQuery(raw, {
+      sortKeys: ['createdAt', 'email', 'name', 'source', 'status', 'updatedAt'],
+      filters: {
+        consent: 'boolean',
+        locale: 'string',
+        source: 'string',
+        status: ['new', 'archived'],
+      },
+    });
     return this.listContactSubmissionsUseCase.execute(query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get contact submission by ID' })
-  @ApiParam({ name: 'id', type: String })
-  @ApiResponse({ status: 200, description: 'Contact submission found' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiResponse({ status: 200, type: ContactResponseDto, description: 'Contact submission found' })
   @ApiResponse({ status: 404, description: 'Contact submission not found' })
-  async getById(@Param('id') id: string): Promise<ContactSubmissionEntity> {
+  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<ContactSubmissionEntity> {
     return this.getContactSubmissionUseCase.execute(id);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update contact submission' })
-  @ApiParam({ name: 'id', type: String })
-  @ApiResponse({ status: 200, description: 'Contact submission updated' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiResponse({ status: 200, type: ContactResponseDto, description: 'Contact submission updated' })
   @ApiResponse({ status: 404, description: 'Contact submission not found' })
   async update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() payload: UpdateContactSubmissionDto,
   ): Promise<ContactSubmissionEntity> {
     return this.updateContactSubmissionUseCase.execute({ id, ...payload });
   }
 
   @Delete(':id')
+  @HttpCode(204)
   @ApiOperation({ summary: 'Delete contact submission' })
-  @ApiParam({ name: 'id', type: String })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiResponse({ status: 204, description: 'Contact submission deleted' })
   @ApiResponse({ status: 404, description: 'Contact submission not found' })
-  async delete(@Param('id') id: string): Promise<void> {
+  async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.deleteContactSubmissionUseCase.execute(id);
   }
 }

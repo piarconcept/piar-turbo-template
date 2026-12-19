@@ -1,4 +1,5 @@
-# Product Configuration
+# @piar/dynamic-page-configuration
 
-This package defines the configuration layer for the `product` feature.
-It contains only types and ports (no NestJS or infrastructure code).
+Import `IDynamicPageRepository`, `CreateDynamicPagePayload` and `UpdateDynamicPagePayload`
+from this package. The update contract takes an ID and only the fields to replace. The HTTP
+adapter puts the ID in the path. Editorial field types come from `@piar/domain-models`.

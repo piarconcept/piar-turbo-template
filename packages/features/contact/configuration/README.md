@@ -1,3 +1,5 @@
 # @piar/contact-configuration
 
-Configuration contracts for contact submissions.
+`IContactSubmissionRepository` defines the contact feature contract.
+`CreateContactSubmissionPayload` contains the sender's details and consent.
+`UpdateContactSubmissionPayload` contains the submission ID and its next status.

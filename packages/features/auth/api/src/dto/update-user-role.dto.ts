@@ -1,6 +1,7 @@
+import { ACCOUNT_ROLES } from '@piar/domain-models';
 import { ApiProperty } from '@nestjs/swagger';
 import type { UpdateUserRoleRequest, AccountRole } from '@piar/auth-configuration';
-import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsUUID } from 'class-validator';
 
 /**
  * Update User Role DTO with Swagger decorators
@@ -8,20 +9,18 @@ import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 export class UpdateUserRoleDto implements UpdateUserRoleRequest {
   @ApiProperty({
     description: 'User ID to update',
-    example: '1',
+    format: 'uuid',
     type: String,
   })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(128)
+  @IsUUID()
   userId!: string;
 
   @ApiProperty({
     description: 'New role for the user',
     example: 'admin',
-    enum: ['admin', 'user'],
+    enum: [...ACCOUNT_ROLES],
     type: String,
   })
-  @IsIn(['admin', 'user'])
+  @IsIn(ACCOUNT_ROLES)
   role!: AccountRole;
 }

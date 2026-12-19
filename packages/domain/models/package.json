@@ -20,12 +20,12 @@
     "test:coverage": "vitest --run --coverage"
   },
   "dependencies": {
-    "@piar/messages": "workspace:*"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.31.1",
-    "vitest": "^2.1.8",
-    "@vitest/coverage-v8": "^2.1.8"
+    "vitest": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12"
   }
 }

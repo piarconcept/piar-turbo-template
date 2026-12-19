@@ -4,7 +4,9 @@ import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
 import { AsyncState, Container, Text } from '@piar/ui-components';
 import { DynamicForm } from '@piar/infra-client-dynamic-form';
-import { dynamicPageEntityFieldsConfig } from '@piar/domain-fields';
+import type { DynamicPageEntityProps } from '@piar/domain-models';
+import { dynamicPageEntityFieldsConfig } from '@piar/ui-fields';
+import { createPageCommand, pageDraft } from '@/lib/form-commands';
 import { useDynamicFormResource } from '@/hooks/useDynamicFormResource';
 import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
 
@@ -14,7 +16,7 @@ export default function NewDynamicPage() {
   const router = useRouter();
   const locale = params.locale as string;
   const { t, tCommon, tDashboard } = useBackofficeTranslations();
-  const { create } = useDynamicFormResource({
+  const { save } = useDynamicFormResource<DynamicPageEntityProps>({
     path: '/dynamic-pages',
     accessToken: session?.accessToken,
   });
@@ -41,10 +43,10 @@ export default function NewDynamicPage() {
         mode="create"
         config={dynamicPageEntityFieldsConfig}
         t={t}
-        autosave={{ enabled: true, storageKey: 'dynamic-form:dynamic-pages:create' }}
+        autosave={pageDraft(session?.draftScope, session?.user.id, 'create')}
         onSubmit={async (values) => {
-          const created = await create(values);
-          if (created) router.push(`/${locale}/dynamic-pages`);
+          await save(() => createPageCommand(values));
+          router.push(`/${locale}/dynamic-pages`);
         }}
       />
     </Container>

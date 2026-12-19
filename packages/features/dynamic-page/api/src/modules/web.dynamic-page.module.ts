@@ -1,29 +1,21 @@
-import { DynamicModule, Module, Provider } from '@nestjs/common';
+import { DynamicModule, Module, type ModuleMetadata } from '@nestjs/common';
 import { DynamicPagePort } from '@piar/domain-models';
 import { WebDynamicPageController } from '../controllers';
-import {
-  GetPublicDynamicPageBySlugUseCase,
-  GetPublicDynamicPageBySlugUseCaseExecuter,
-} from '../use-cases';
-
-export interface WebDynamicPageModuleOptions {
-  dynamicPagePort: Provider<DynamicPagePort>;
-}
+import { GetPublicDynamicPageBySlugUseCase } from '../use-cases';
 
 @Module({
   controllers: [WebDynamicPageController],
 })
 export class WebDynamicPageModule {
-  static register(options: WebDynamicPageModuleOptions): DynamicModule {
+  static register(imports: ModuleMetadata['imports']): DynamicModule {
     return {
       module: WebDynamicPageModule,
-      imports: [],
+      imports,
       providers: [
-        options.dynamicPagePort,
         {
           provide: GetPublicDynamicPageBySlugUseCase,
           useFactory: (dynamicPagePort: DynamicPagePort) =>
-            new GetPublicDynamicPageBySlugUseCaseExecuter(dynamicPagePort),
+            new GetPublicDynamicPageBySlugUseCase(dynamicPagePort),
           inject: [DynamicPagePort],
         },
       ],

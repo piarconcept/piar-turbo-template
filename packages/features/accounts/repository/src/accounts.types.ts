@@ -1,12 +1,11 @@
-import type { AccountId, AccountRole } from '@piar/domain-models';
+import type {
+  AccountId,
+  AccountRole,
+  BaseListQuery,
+  BasePaginatedResult,
+} from '@piar/domain-models';
 
-export interface AccountListQuery {
-  page: number;
-  limit: number;
-  searchQuery?: string;
-  sort?: { key: string; direction: 'asc' | 'desc' };
-  filters?: Record<string, unknown>;
-}
+export type AccountListQuery = BaseListQuery;
 
 export interface AccountPublic {
   id: AccountId;
@@ -17,12 +16,10 @@ export interface AccountPublic {
   updatedAt: string;
 }
 
-export interface PaginatedAccounts {
-  rows: AccountPublic[];
-  total: number;
-}
+export type PaginatedAccounts = BasePaginatedResult<AccountPublic>;
 
 export interface UpdateAccountPayload {
+  expectedUpdatedAt?: string;
   accountCode?: string;
   email?: string | null;
   role?: AccountRole | null;

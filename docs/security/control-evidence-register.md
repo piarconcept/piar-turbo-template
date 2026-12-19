@@ -34,8 +34,8 @@ pnpm security:audit
 ```
 
 `pnpm verify` is offline after the frozen install and is the required CI signal. `pnpm
-security:audit` queries a live advisory service, so run it during scheduled security review and
-before release; record date, result, reviewer, and remediation decision outside the repository when
+security:audit` and the full audit run in a separate CI job against the live registry. Record the
+date, result, reviewer, and remediation decision outside the repository when
 evidence retention is required.
 
 ## Last Updated

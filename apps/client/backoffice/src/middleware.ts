@@ -1,82 +1,52 @@
+import { buildContentSecurityPolicy } from './app/headers';
 import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-
-import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, type SupportedLanguage } from '@piar/messages';
-
-const locales = SUPPORTED_LANGUAGES;
-const defaultLocale: SupportedLanguage = DEFAULT_LANGUAGE;
+import { getToken } from 'next-auth/jwt';
+import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from '@piar/messages';
 
 const intlMiddleware = createMiddleware({
-  locales: [...locales],
-  defaultLocale,
+  locales: [...SUPPORTED_LANGUAGES],
+  defaultLocale: DEFAULT_LANGUAGE,
   localeDetection: true,
   localePrefix: 'always',
 });
 
+const publicPaths = new Set(['/', '/login', '/register', '/forgot-password', '/unauthorized']);
+
 export default async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  if (pathname === '/api' || pathname.startsWith('/api/')) return NextResponse.next();
 
-  // CRITICAL: API routes must bypass ALL middleware (including i18n)
-  // NextAuth routes like /api/auth/* need direct access without locale prefix
-  if (pathname.startsWith('/api')) {
-    return NextResponse.next();
-  }
-
-  const segments = pathname.split('/').filter(Boolean);
-  const maybeLocale = segments[0];
-  const hasLocale = (locales as readonly string[]).includes(maybeLocale as string);
-  const locale = hasLocale ? maybeLocale : defaultLocale;
-  const pathnameWithoutLocale = hasLocale ? `/${segments.slice(1).join('/')}` || '/' : pathname;
-
-  // Apply intl middleware for non-API routes
+  // next-intl forwards these request headers to Next's renderer for hydration scripts.
+  const policy = buildContentSecurityPolicy(btoa(crypto.randomUUID()));
+  request.headers.set('Content-Security-Policy', policy);
   const response = intlMiddleware(request);
-  if (response.headers.has('location')) {
+  response.headers.set('Content-Security-Policy', policy);
+  if (response.headers.has('location')) return response;
+
+  const [, locale, ...parts] = pathname.split('/');
+  const path = '/' + parts.filter(Boolean).join('/');
+  // Only inspect the Auth.js cookie here. The server layout refreshes the session
+  // and checks the role. The API independently authorizes every operation.
+  if (path === '/legal' || path.startsWith('/legal/')) return response;
+  const token = await getToken({
+    req: request,
+    secret: process.env.NEXTAUTH_SECRET,
+    secureCookie: (process.env.NEXTAUTH_URL || request.url).startsWith('https:'),
+  });
+  const active = token?.expiresAt !== undefined && token.expiresAt > Date.now();
+  if (publicPaths.has(path)) {
+    if (active && path !== '/unauthorized') {
+      return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
+    }
     return response;
   }
 
-  // Check authentication for protected routes
-  const session = await auth();
-
-  if (!session?.user) {
-    // Allow public routes without auth
-    const publicPaths = ['/login', '/register', '/forgot-password', '/unauthorized'];
-    const isPublicPath =
-      pathnameWithoutLocale === '/' ||
-      publicPaths.some((path) => pathnameWithoutLocale.startsWith(path));
-    if (isPublicPath) {
-      return response;
-    }
-
-    // No valid session or user - redirect to login
-    const url = new URL(`/${locale}/login`, request.url);
-    url.searchParams.set('callbackUrl', `${request.nextUrl.pathname}${request.nextUrl.search}`);
-    return NextResponse.redirect(url);
+  if (!active && !token?.refreshToken) {
+    const login = new URL(`/${locale}/login`, request.url);
+    login.searchParams.set('callbackUrl', pathname + search);
+    return NextResponse.redirect(login);
   }
-
-  // Logged in users should not stay on public pages
-  const publicPaths = ['/login', '/register', '/forgot-password', '/unauthorized'];
-  const isPublicPath =
-    pathnameWithoutLocale === '/' ||
-    publicPaths.some((path) => pathnameWithoutLocale.startsWith(path));
-  if (isPublicPath) {
-    const isUnauthorizedPage = pathnameWithoutLocale.startsWith('/unauthorized');
-    if (!isUnauthorizedPage) {
-      const url = new URL(`/${locale}/dashboard`, request.url);
-      return NextResponse.redirect(url);
-    }
-  }
-
-  // User has valid session - check if trying to access dashboard without admin role
-  const isDashboardRoute =
-    pathnameWithoutLocale.startsWith('/dashboard') || pathnameWithoutLocale.startsWith('/home');
-
-  if (isDashboardRoute && session.user.role !== 'admin') {
-    // Has session but not admin - redirect to unauthorized
-    const url = new URL(`/${locale}/unauthorized`, request.url);
-    return NextResponse.redirect(url);
-  }
-
   return response;
 }
 

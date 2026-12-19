@@ -1,33 +1,30 @@
-import { DynamicModule, Module } from '@nestjs/common';
+import { Module, type DynamicModule, type FactoryProvider } from '@nestjs/common';
 import { HealthController } from '../controllers/health.controller';
-import { GetDetailedHealthUseCase, GetDetailedHealthUseCaseExecuter } from '../use-cases';
-import { GetHealthUseCase, GetHealthUseCaseExecuter } from '../use-cases/get-health.use-case';
+import {
+  type DatabaseProbe,
+  GetDetailedHealthUseCase,
+  GetHealthUseCase,
+  GetHealthUseCaseExecuter,
+} from '../use-cases';
 
-/**
- * Health Module (NestJS)
- * Module for health check functionality
- */
-@Module({
-  controllers: [HealthController],
-})
+const DATABASE_PROBE = Symbol('DatabaseProbe');
+
+@Module({ controllers: [HealthController] })
 export class HealthModule {
-  static register(): DynamicModule {
+  static register(
+    probe: Pick<FactoryProvider<DatabaseProbe>, 'inject' | 'useFactory'>,
+  ): DynamicModule {
     return {
       module: HealthModule,
-      imports: [],
       providers: [
-        {
-          provide: GetHealthUseCase,
-          useFactory: () => new GetHealthUseCaseExecuter(),
-          inject: [],
-        },
+        { provide: DATABASE_PROBE, ...probe },
+        { provide: GetHealthUseCase, useClass: GetHealthUseCaseExecuter },
         {
           provide: GetDetailedHealthUseCase,
-          useFactory: () => new GetDetailedHealthUseCaseExecuter(),
-          inject: [],
+          inject: [DATABASE_PROBE],
+          useFactory: (check: DatabaseProbe) => new GetDetailedHealthUseCase(check),
         },
       ],
-      exports: [],
     };
   }
 }

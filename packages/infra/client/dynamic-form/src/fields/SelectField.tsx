@@ -1,9 +1,9 @@
-import * as React from 'react';
-import type { FieldOption } from '@piar/domain-fields';
+import type { FieldConfig } from '@piar/ui-fields';
 import { clsx } from 'clsx';
-import { normalizeOptions } from './utils';
+import { useFieldOptions } from './use-field-options';
 
 export function SelectField({
+  id,
   value,
   onChange,
   placeholder,
@@ -12,33 +12,20 @@ export function SelectField({
   t,
   context,
 }: {
+  id: string;
   value: unknown;
   onChange: (next: unknown) => void;
   placeholder?: string;
-  options?:
-    | FieldOption[]
-    | ((context: Record<string, unknown>) => FieldOption[] | Promise<FieldOption[]>);
+  options?: FieldConfig['options'];
   disabled?: boolean;
   t?: (key: string) => string;
   context: Record<string, unknown>;
 }) {
-  const [resolved, setResolved] = React.useState<FieldOption[]>([]);
-
-  React.useEffect(() => {
-    let active = true;
-    (async () => {
-      const next = typeof options === 'function' ? await options(context) : (options ?? []);
-      if (active) setResolved(next);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [options, context]);
-
-  const normalized = normalizeOptions(resolved, t);
+  const normalized = useFieldOptions(options, context, t);
 
   return (
     <select
+      id={id}
       value={value == null ? '' : String(value)}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}

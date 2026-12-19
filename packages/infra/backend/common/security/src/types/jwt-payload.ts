@@ -1,6 +1,9 @@
+import type { AccountId, AccountRole } from '@piar/domain-models';
+
 export interface JwtPayload {
-  accountId: string;
+  accountId: AccountId;
   email?: string;
-  role?: string;
-  tokenType?: 'access' | 'refresh';
+  role: AccountRole;
+  tokenType: 'access' | 'refresh';
+  iat?: number;
 }

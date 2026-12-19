@@ -12,11 +12,13 @@ function toEditorText(value: unknown): string {
 }
 
 export function JsonEditorField({
+  id,
   value,
   onChange,
   disabled,
   rows,
 }: {
+  id: string;
   value: unknown;
   onChange: (next: unknown) => void;
   disabled?: boolean;
@@ -44,6 +46,7 @@ export function JsonEditorField({
 
   return (
     <textarea
+      id={id}
       value={text}
       onChange={(e) => handleChange(e.target.value)}
       rows={rows ?? 6}

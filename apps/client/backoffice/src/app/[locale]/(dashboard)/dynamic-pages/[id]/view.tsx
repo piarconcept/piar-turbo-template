@@ -4,7 +4,9 @@ import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
 import { AsyncState, Button, Container, Text } from '@piar/ui-components';
 import { DynamicForm } from '@piar/infra-client-dynamic-form';
-import { dynamicPageEntityFieldsConfig } from '@piar/domain-fields';
+import type { DynamicPageEntityProps } from '@piar/domain-models';
+import { dynamicPageEntityFieldsConfig } from '@piar/ui-fields';
+import { updatePageCommand, pageDraft } from '@/lib/form-commands';
 import { useDynamicFormResource } from '@/hooks/useDynamicFormResource';
 import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
 
@@ -13,12 +15,13 @@ export function DynamicPageEditView({ id }: { id: string }) {
   const params = useParams();
   const router = useRouter();
   const locale = params.locale as string;
-  const { t, tCommon, tDashboard } = useBackofficeTranslations();
-  const { update, remove, entity, loading, error, findById } = useDynamicFormResource({
-    path: '/dynamic-pages',
-    accessToken: session?.accessToken,
-    id,
-  });
+  const { t, tCommon, tDashboard, errorMessage } = useBackofficeTranslations();
+  const { save, remove, entity, loading, error, findById } =
+    useDynamicFormResource<DynamicPageEntityProps>({
+      path: '/dynamic-pages',
+      accessToken: session?.accessToken,
+      id,
+    });
 
   if (status === 'loading') {
     return (
@@ -30,11 +33,7 @@ export function DynamicPageEditView({ id }: { id: string }) {
 
   const resolvedErrorMessage = (() => {
     if (!error) return null;
-    try {
-      return tCommon(error.i18nKey ?? 'server_error');
-    } catch {
-      return error.message;
-    }
+    return errorMessage(error);
   })();
 
   return (
@@ -53,8 +52,8 @@ export function DynamicPageEditView({ id }: { id: string }) {
             type="button"
             variant="danger"
             onClick={async () => {
-              if (!window.confirm('This action cannot be undone.')) return;
-              const deleted = await remove(id);
+              if (!window.confirm(tCommon('general.confirmDelete'))) return;
+              const deleted = await remove();
               if (deleted) {
                 router.push(`/${locale}/dynamic-pages`);
               }
@@ -72,7 +71,7 @@ export function DynamicPageEditView({ id }: { id: string }) {
           variant="error"
           title={tCommon('status.error')}
           description={resolvedErrorMessage}
-          actionLabel="Retry"
+          actionLabel={tCommon('actions.retry')}
           onAction={() => {
             void findById();
           }}
@@ -85,9 +84,9 @@ export function DynamicPageEditView({ id }: { id: string }) {
           config={dynamicPageEntityFieldsConfig}
           values={entity}
           t={t}
-          autosave={{ enabled: true, storageKey: `dynamic-form:dynamic-pages:edit:${id}` }}
+          autosave={pageDraft(session?.draftScope, session?.user.id, `edit:${id}`)}
           onSubmit={async (values) => {
-            await update(id, values);
+            await save(() => updatePageCommand(values, entity));
           }}
         />
       )}

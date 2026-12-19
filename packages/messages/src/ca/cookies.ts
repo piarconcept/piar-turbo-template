@@ -35,5 +35,6 @@ export const cookies: CookiesMessages = {
         lockedLabel: 'Opcional',
       },
     },
+    close: 'Tanca',
   },
 };

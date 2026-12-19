@@ -35,14 +35,18 @@ Release plan:
 1. Build with Node.js `24.22.1` and `pnpm install --frozen-lockfile`.
 2. Require `pnpm verify` and a current `pnpm security:audit` with no high/critical finding.
 3. Record commit SHA, artifact digest, lockfile digest, approver, and target environment.
-4. Deploy to staging, then verify health, anonymous/user/admin negative paths, CORS, CSP,
+4. Before starting either BFF in each environment, verify a recovery point and run
+   [`pnpm db:migrate`](../features/typeorm-migrations.md) with the deployment role.
+5. Deploy to staging, then verify health, anonymous/user/admin negative paths, CORS, CSP,
    `Cache-Control`, error redaction, login/reset throttling, and database connectivity.
-5. Promote the same immutable artifact through a canary or bounded rollout and monitor.
+6. Promote the same immutable artifact through a canary or bounded rollout and monitor.
 
 Rollback plan:
 
-1. Stop promotion and redeploy the previously approved immutable artifact.
-2. This baseline has no database migration, so application rollback does not require schema rollback.
+1. Stop promotion and check that the previous artifact supports the current schema.
+2. If the schema must be rolled back, pause writes, reconcile changes since the recovery point,
+   and use the tested restore procedure. The initial migration adopts existing tables and refuses
+   a destructive downgrade. Redeploy the previous artifact once the schema is compatible.
 3. If credentials were rotated, do not restore an exposed credential; issue another secure value.
 4. Repeat health/authz/header smoke tests and record the rollback result.
 
@@ -67,7 +71,3 @@ Uploads remain disabled until limits, content detection, generated storage keys,
 malware scanning, authorization, retention and deletion are designed and tested. AI providers
 remain disabled until data categories, purpose, lawful basis, processor terms, training/retention
 settings, region, logging, redaction, human review and incident handling are approved.
-
-## Last Updated
-
-2 November 2026 - Added rotation, incident, release, recovery and opt-in procedures

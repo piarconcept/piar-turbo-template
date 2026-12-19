@@ -1,10 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import type { DynamicQuery } from './types';
+import { expectTypeOf, it } from 'vitest';
+import type { BaseListQuery, BasePaginatedResult } from '@piar/domain-models';
+import type { DynamicQuery, PaginatedResult } from './types';
 
-describe('domain-dynamic-form types', () => {
-  it('DynamicQuery shape is compatible with pagination', () => {
-    const q: DynamicQuery = { page: 1, limit: 10 };
-    expect(q.page).toBe(1);
-    expect(q.limit).toBe(10);
-  });
+it('shares persistence pagination and filter types', () => {
+  expectTypeOf<DynamicQuery>().toEqualTypeOf<BaseListQuery>();
+  expectTypeOf<PaginatedResult<string>>().toEqualTypeOf<BasePaginatedResult<string>>();
 });

@@ -2,13 +2,20 @@
 
 import { useCallback, useState } from 'react';
 import type { AccountId, AccountsRepository } from '@piar/accounts-repository';
-import { accountEntityFieldsConfig } from '@piar/domain-fields';
+import { accountEntityFieldsConfig } from '@piar/ui-fields';
 import { readHttpClientError } from '@piar/infra-client-common-http';
 import { DynamicForm } from '@piar/infra-client-dynamic-form';
 import { AsyncState, Button, Container, Text } from '@piar/ui-components';
 import { accountErrorMessage } from './account-error-message';
 import { readAccountForm } from './account-form-values';
 import { useAccountsData } from './use-accounts-data';
+
+const ownAccountConfig = {
+  ...accountEntityFieldsConfig,
+  fields: accountEntityFieldsConfig.fields.map((field) =>
+    field.key === 'role' ? { ...field, editable: false } : field,
+  ),
+};
 
 export interface AccountEditViewProps {
   id: AccountId;
@@ -28,7 +35,7 @@ export function AccountEditView({
   t,
 }: AccountEditViewProps) {
   const load = useCallback(() => repository?.getById(id), [repository, id]);
-  const { data: account, loading, error, retry } = useAccountsData(load);
+  const { data: account, setData, loading, error, retry } = useAccountsData(load);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
 
@@ -89,13 +96,13 @@ export function AccountEditView({
       ) : account && repository ? (
         <DynamicForm
           mode="edit"
-          config={accountEntityFieldsConfig}
+          config={isCurrentAccount ? ownAccountConfig : accountEntityFieldsConfig}
           values={account}
           t={t}
-          autosave={{ enabled: true, storageKey: `dynamic-form:accounts:edit:${id}` }}
           onSubmit={async (values) => {
             try {
-              await repository.update(id, readAccountForm(values));
+              const changes = readAccountForm(values, account);
+              if (changes) setData(await repository.update(id, changes));
             } catch (failure) {
               throw new Error(accountErrorMessage(readHttpClientError(failure), t));
             }

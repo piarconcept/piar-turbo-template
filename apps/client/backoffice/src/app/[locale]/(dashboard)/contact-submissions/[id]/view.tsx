@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import type { ContactSubmissionEntityProps } from '@piar/domain-models';
-import { contactSubmissionEntityFieldsConfig } from '@piar/domain-fields';
+import { contactSubmissionEntityFieldsConfig } from '@piar/ui-fields';
 import { DynamicForm } from '@piar/infra-client-dynamic-form';
 import { AsyncState, Button, Container, Text } from '@piar/ui-components';
+import { contactStatusCommand } from '@/lib/form-commands';
 import { useDynamicFormResource } from '@/hooks/useDynamicFormResource';
 import { useBackofficeTranslations } from '@/lib/backofficeTranslations';
 
@@ -15,9 +16,9 @@ export function ContactSubmissionDetailView({ id }: { id: string }) {
   const params = useParams();
   const router = useRouter();
   const locale = params.locale as string;
-  const { t, tCommon, tDashboard } = useBackofficeTranslations();
+  const { t, tCommon, tDashboard, errorMessage } = useBackofficeTranslations();
 
-  const { entity, update, remove, error, loading, findById } =
+  const { entity, save, remove, error, loading, findById } =
     useDynamicFormResource<ContactSubmissionEntityProps>({
       path: '/contact-submissions',
       accessToken: session?.accessToken,
@@ -34,11 +35,7 @@ export function ContactSubmissionDetailView({ id }: { id: string }) {
 
   const resolvedErrorMessage = (() => {
     if (!error) return null;
-    try {
-      return tCommon(error.i18nKey ?? 'server_error');
-    } catch {
-      return error.message;
-    }
+    return errorMessage(error);
   })();
 
   return (
@@ -60,8 +57,8 @@ export function ContactSubmissionDetailView({ id }: { id: string }) {
             type="button"
             variant="danger"
             onClick={async () => {
-              if (!window.confirm('This action cannot be undone.')) return;
-              const deleted = await remove(id);
+              if (!window.confirm(tCommon('general.confirmDelete'))) return;
+              const deleted = await remove();
               if (deleted) {
                 router.push(`/${locale}/contact-submissions`);
               }
@@ -79,7 +76,7 @@ export function ContactSubmissionDetailView({ id }: { id: string }) {
           variant="error"
           title={tCommon('status.error')}
           description={resolvedErrorMessage}
-          actionLabel="Retry"
+          actionLabel={tCommon('actions.retry')}
           onAction={() => {
             void findById();
           }}
@@ -92,9 +89,8 @@ export function ContactSubmissionDetailView({ id }: { id: string }) {
           config={contactSubmissionEntityFieldsConfig}
           values={entity}
           t={t}
-          autosave={{ enabled: true, storageKey: `dynamic-form:contact-submissions:edit:${id}` }}
           onSubmit={async (values) => {
-            await update(id, values);
+            await save(() => contactStatusCommand(values));
           }}
         />
       )}

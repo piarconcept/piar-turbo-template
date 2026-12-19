@@ -33,14 +33,14 @@ capabilities are opt-in and require a product-specific threat and privacy review
 ## Implemented Secure Defaults
 
 - Node.js is fixed to `24.22.1`, including the October 2026 Brotli security fix.
-- Next.js is fixed to `15.5.28`; `sharp` is forced to `0.35.5` for the image-optimization RCE fix.
-- Production dependencies currently have no known high or critical advisory in `pnpm audit --prod`.
+- Next.js is fixed to `15.5.29`; `sharp` is forced to `0.35.5` for the image-optimization RCE fix.
+- CI checks production and development advisories independently of the build. High or critical findings fail the job.
 - Frozen installs and an offline security baseline check run inside the isolated `pnpm verify` copy.
 - DTO bodies are allowlisted, transformed, bounded, and rejected when unknown properties appear.
 - Production CORS requires exact, explicit HTTP(S) origins and rejects wildcards and localhost.
 - BFF request rates are bounded; authentication endpoints use tighter limits.
-- Role changes require a valid access token and the administrator guard.
-- Administrator self-demotion and removal of the last administrator are blocked.
+- Protected requests reload the current account. Role changes also check the actor inside the write transaction.
+- Self-demotion and removal of the last administrator with sign-in credentials are blocked. [Provision administrators](../features/auth-feature.md) outside public registration.
 - Missing, short, or known-placeholder JWT secrets fail startup.
 - Password-reset responses do not disclose account existence.
 - Error responses and logs omit raw URLs, submitted values, exception messages, details, and stacks.
@@ -77,8 +77,7 @@ user-to-user object access.
   implemented by the generic template.
 - The rate limiter uses process memory. Multi-instance deployments need a shared trusted store and
   reviewed proxy/IP configuration.
-- Next.js still needs `'unsafe-inline'` for the current static CSP integration. Nonces or hashes are
-  the next hardening step; `'unsafe-eval'` is already excluded in production.
+- Production scripts use a request-specific CSP nonce. Inline styles remain enabled for UI components.
 - Backup restore, production monitoring, vulnerability-response SLAs, RPO/RTO, and log retention
   cannot be proven by a source template. Consumers must test and record them.
 - The 2024 climate amendment requires each adopting organization to determine whether climate
@@ -91,4 +90,4 @@ See [control-evidence-register.md](./control-evidence-register.md),
 
 ## Last Updated
 
-2 November 2026 - Established the auditable security and privacy baseline
+19 December 2026 - Updated the runtime, provisioning, CSP and verification controls.

@@ -12,6 +12,10 @@ export interface AuthSession {
   refreshExpiresAt?: string;
 }
 
+export interface RefreshSessionResponse extends AuthSession {
+  account: AccountEntity;
+}
+
 /**
  * Login request payload.
  */
@@ -73,8 +77,6 @@ export interface ForgotPasswordResponse {
 export interface UpdateUserRoleRequest {
   userId: AccountId;
   role: AccountRole;
-  /** Populated by trusted server code after JWT verification. Never accept this from a client body. */
-  actorAccountId?: AccountId;
 }
 
 /**
@@ -97,7 +99,7 @@ export interface IAuthRepository {
   /**
    * Refresh an access token using a refresh token.
    */
-  refresh(payload: RefreshSessionRequest): Promise<AuthSession>;
+  refresh(payload: RefreshSessionRequest): Promise<RefreshSessionResponse>;
 
   /**
    * Register a new user.

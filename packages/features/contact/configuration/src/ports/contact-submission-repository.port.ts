@@ -1,18 +1,23 @@
 import type { DynamicQuery, PaginatedResult } from '@piar/domain-dynamic-form';
-import type { ContactSubmissionEntity, ContactSubmissionEntityProps } from '@piar/domain-models';
+import type {
+  ContactSubmissionEntity,
+  ContactSubmissionEntityProps,
+  ContactSubmissionStatus,
+} from '@piar/domain-models';
 
 /**
  * Contact submission creation payload.
  */
 export type CreateContactSubmissionPayload = Omit<
   ContactSubmissionEntityProps,
-  'id' | 'createdAt' | 'updatedAt'
+  'id' | 'createdAt' | 'updatedAt' | 'status'
 >;
 
 /**
  * Contact submission update payload.
  */
-export type UpdateContactSubmissionPayload = Partial<CreateContactSubmissionPayload> & {
+export type UpdateContactSubmissionPayload = {
+  status: ContactSubmissionStatus;
   id: string;
 };
 

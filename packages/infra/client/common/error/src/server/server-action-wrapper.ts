@@ -1,13 +1,15 @@
 import { ErrorCode } from '@piar/domain-models';
-import { isApplicationError } from '../shared/http-error-deserializer';
-import { logServerError } from './error-handler';
+import { extractServerError, logServerError } from './error-handler';
 
 /**
  * Result type for Server Actions
  */
 export type ServerActionResult<T> =
   | { success: true; data: T }
-  | { success: false; error: { message: string; code?: ErrorCode; i18nKey?: string } };
+  | {
+      success: false;
+      error: { message: string; code?: ErrorCode; eventId?: string; i18nKey?: string };
+    };
 
 /**
  * Wrap a Server Action with error handling
@@ -40,28 +42,9 @@ export function wrapServerAction<TArgs extends unknown[], TReturn>(
       const data = await action(...args);
       return { success: true, data };
     } catch (error) {
-      // Log error on server
-      logServerError(error, { action: action.name, args });
-
-      // Serialize error for client
-      if (isApplicationError(error)) {
-        return {
-          success: false,
-          error: {
-            message: error.message,
-            code: error.code,
-            i18nKey: error.i18nKey,
-          },
-        };
-      }
-
-      // Generic error
-      return {
-        success: false,
-        error: {
-          message: error instanceof Error ? error.message : 'An unexpected error occurred',
-        },
-      };
+      const eventId = crypto.randomUUID();
+      logServerError(error, eventId);
+      return { success: false, error: extractServerError(error, eventId) };
     }
   };
 }

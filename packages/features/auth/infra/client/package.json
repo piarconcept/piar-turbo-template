@@ -15,17 +15,19 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "test": "echo 'No tests configured yet'",
-    "test:coverage": "echo 'No tests configured yet'"
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@piar/auth-configuration": "workspace:*",
     "@piar/domain-models": "workspace:*",
-    "@piar/infra-client-common-error": "workspace:*",
     "@piar/infra-client-common-http": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "@vitest/coverage-v8": "^4.1.12"
   }
 }

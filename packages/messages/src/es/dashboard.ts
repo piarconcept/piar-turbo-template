@@ -40,4 +40,5 @@ export const dashboard: DashboardMessages = {
     emptyDescription: 'Usa la barra de búsqueda para encontrar cuentas en tu backoffice.',
     loading: 'Cargando búsqueda...',
   },
+  management: 'Gestión',
 };

@@ -2,9 +2,11 @@
 
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
+import { getTranslations } from '@piar/messages';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Text } from '@piar/ui-components';
 import { useLayout } from '../context/LayoutContext';
+import { withLocale } from '../utils/with-locale';
 import type { HeaderConfig } from '../types';
 
 export interface DashboardHeaderProps {
@@ -12,7 +14,8 @@ export interface DashboardHeaderProps {
   locale?: string;
 }
 
-export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHeaderProps) {
+export function DashboardHeader({ config, locale = 'en' }: DashboardHeaderProps) {
+  const { common, dashboard } = getTranslations(locale);
   const { isSidebarCollapsed, toggleSidebar, toggleSidebarCollapse } = useLayout();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,7 +23,7 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/${_locale}/search?q=${encodeURIComponent(searchQuery.trim())}`);
+      router.push(`/${locale}/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -36,7 +39,7 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
             size="sm"
             onClick={toggleSidebar}
             className="lg:hidden text-gray-600 hover:bg-gray-100 p-2"
-            aria-label="Toggle menu"
+            aria-label={common.nav.menu}
           >
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -55,7 +58,9 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
               size="sm"
               onClick={toggleSidebarCollapse}
               className="hidden lg:block lg:flex text-gray-600 hover:bg-gray-100 p-2"
-              aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={
+                isSidebarCollapsed ? common.nav.expandSidebar : common.nav.collapseSidebar
+              }
             >
               <svg
                 className={`h-5 w-5 transition-transform duration-300 ${
@@ -78,7 +83,10 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
           {/* Logo */}
           {config.logo && (
             <Button asChild variant="ghost" size="inline" className="px-0 hover:bg-transparent">
-              <Link href={config.logo.href} className="flex min-w-0 items-center gap-2">
+              <Link
+                href={withLocale(config.logo.href, locale)}
+                className="flex min-w-0 items-center gap-2"
+              >
                 <Text
                   as="span"
                   variant="h5"
@@ -110,7 +118,8 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
               </svg>
               <Input
                 type="search"
-                placeholder="Search..."
+                placeholder={common.actions.search}
+                aria-label={common.actions.search}
                 className="pl-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -128,7 +137,7 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
               variant="ghost"
               size="sm"
               className="relative text-gray-600 hover:bg-gray-100"
-              aria-label="Notifications"
+              aria-label={common.nav.notifications}
             >
               <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -150,7 +159,7 @@ export function DashboardHeader({ config, locale: _locale = 'en' }: DashboardHea
               size="sm"
               className="inline-flex items-center gap-2 text-gray-600 hover:bg-gray-100 rounded-full"
             >
-              <Link href={`/${_locale}/profile`} aria-label="User profile">
+              <Link href={`/${locale}/profile`} aria-label={dashboard.profile.title}>
                 <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] flex items-center justify-center text-white shadow-sm">
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path

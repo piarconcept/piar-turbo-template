@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { loginDestination } from '@/lib/login-destination';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -15,7 +16,8 @@ export default function LoginPage() {
   const t = useTranslations('auth.login');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const locale = useLocale();
+  const callbackUrl = loginDestination(searchParams.get('callbackUrl'), locale);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,10 +40,10 @@ export default function LoginPage() {
         callbackUrl,
       });
 
-      if (result?.error) {
+      if (!result?.ok || result.error) {
         setError(t('error'));
         setIsLoading(false);
-      } else if (result?.ok) {
+      } else {
         router.push(callbackUrl);
       }
     } catch {
@@ -65,7 +67,7 @@ export default function LoginPage() {
               size="inline"
               className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
             >
-              <Link href="/register">
+              <Link href={`/${locale}/register`}>
                 <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
                   {t('signUp')}
                 </Text>
@@ -76,7 +78,7 @@ export default function LoginPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3">
               <Text as="p" variant="bodySmall" className="text-red-600">
                 {error}
               </Text>
@@ -90,6 +92,8 @@ export default function LoginPage() {
             <Input
               id="email"
               type="email"
+              maxLength={254}
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -105,6 +109,7 @@ export default function LoginPage() {
             <Input
               id="password"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -125,7 +130,7 @@ export default function LoginPage() {
               size="inline"
               className="px-0 text-[var(--color-primary)] hover:bg-transparent hover:underline"
             >
-              <Link href="/forgot-password">
+              <Link href={`/${locale}/forgot-password`}>
                 <Text as="span" variant="bodySmall" className="text-[var(--color-primary)]">
                   {t('forgotPassword')}
                 </Text>

@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ContactSubmissionEntityProps, ContactSubmissionPort } from '@piar/domain-models';
+import {
+  isContactStatus,
+  ValidationError,
+  type ContactSubmissionStatus,
+  ContactSubmissionEntity,
+  ContactSubmissionPort,
+} from '@piar/domain-models';
 import { Repository } from 'typeorm';
 import { ContactSubmissionFactory } from './factory';
 import { ContactSubmissionOrmEntity } from './orm.entity';
@@ -19,7 +25,7 @@ export class ContactSubmissionRepository implements ContactSubmissionPort {
     private readonly contactRepository: Repository<ContactSubmissionOrmEntity>,
   ) {}
 
-  async list(query: DynamicQuery): Promise<PaginatedResult<ContactSubmissionEntityProps>> {
+  async list(query: DynamicQuery): Promise<PaginatedResult<ContactSubmissionEntity>> {
     const { skip, limit } = resolveListWindow(query);
     const queryBuilder = this.contactRepository.createQueryBuilder('contactSubmission');
 
@@ -50,38 +56,46 @@ export class ContactSubmissionRepository implements ContactSubmissionPort {
       { key: 'createdAt', direction: 'DESC' },
     );
 
-    const [rows, total] = await queryBuilder.skip(skip).take(limit).getManyAndCount();
+    const [rows, total] = await queryBuilder
+      .addOrderBy('contactSubmission.id', 'ASC')
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
 
     return {
-      rows: ContactSubmissionFactory.toDomainList(rows),
+      rows: rows.map(ContactSubmissionFactory.toDomain),
       total,
     };
   }
 
-  async getById(id: string): Promise<ContactSubmissionEntityProps | null> {
+  async getById(id: string): Promise<ContactSubmissionEntity | null> {
     const contact = await this.contactRepository.findOne({ where: { id } });
     return contact ? ContactSubmissionFactory.toDomain(contact) : null;
   }
 
-  async create(entity: ContactSubmissionEntityProps): Promise<ContactSubmissionEntityProps> {
-    const data = ContactSubmissionFactory.fromDomain(entity);
-    const created = await this.contactRepository.save(data);
-    return ContactSubmissionFactory.toDomain(created);
+  async create(submission: ContactSubmissionEntity): Promise<ContactSubmissionEntity> {
+    submission.assertNewSubmission();
+    const row = ContactSubmissionFactory.fromDomain(submission);
+    await this.contactRepository.insert(row);
+    return ContactSubmissionFactory.toDomain(row);
   }
 
-  async update(entity: ContactSubmissionEntityProps): Promise<ContactSubmissionEntityProps> {
-    const data = ContactSubmissionFactory.fromDomain(entity);
-    const updated = await this.contactRepository.save(data);
-    return ContactSubmissionFactory.toDomain(updated);
+  async changeStatus(
+    id: string,
+    status: ContactSubmissionStatus,
+  ): Promise<ContactSubmissionEntity | null> {
+    if (!isContactStatus(status)) throw new ValidationError('Invalid submission status');
+    const { raw } = await this.contactRepository
+      .createQueryBuilder()
+      .update()
+      .set({ status })
+      .where({ id })
+      .returning('*')
+      .execute();
+    return raw[0] ? ContactSubmissionFactory.toDomain(raw[0]) : null;
   }
 
-  async upsert(entity: ContactSubmissionEntityProps): Promise<ContactSubmissionEntityProps> {
-    const data = ContactSubmissionFactory.fromDomain(entity);
-    const upserted = await this.contactRepository.save(data);
-    return ContactSubmissionFactory.toDomain(upserted);
-  }
-
-  async delete(id: string): Promise<void> {
-    await this.contactRepository.delete(id);
+  async delete(id: string): Promise<boolean> {
+    return (await this.contactRepository.delete({ id })).affected === 1;
   }
 }

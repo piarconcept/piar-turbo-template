@@ -1,29 +1,39 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { AccountPort } from '@piar/domain-models';
 import { JwtTokenService } from '../jwt/jwt-token.service';
+import type { JwtPayload } from '../types/jwt-payload';
+
+export const LOAD_SESSION_ACCOUNT = Symbol('LoadSessionAccount');
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly tokenService: JwtTokenService) {}
+  constructor(
+    @Inject(JwtTokenService) private readonly tokenService: JwtTokenService,
+    @Inject(LOAD_SESSION_ACCOUNT) private readonly loadAccount: AccountPort['getById'],
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const header = request.headers?.authorization ?? request.headers?.Authorization;
+    const token = typeof header === 'string' && /^Bearer (\S+)$/i.exec(header);
+    if (!token) throw new UnauthorizedException();
 
-    if (!header || typeof header !== 'string') {
-      throw new UnauthorizedException('Missing authorization header');
-    }
+    const payload = await this.tokenService.verify(token[1], 'access');
+    const account = await this.loadAccount(payload.accountId);
+    if (!account) throw new UnauthorizedException();
 
-    const [scheme, token] = header.split(' ');
-    if (scheme !== 'Bearer' || !token) {
-      throw new UnauthorizedException('Invalid authorization header');
-    }
-
-    const payload = await this.tokenService.verify(token);
-    if (payload?.tokenType === 'refresh') {
-      throw new UnauthorizedException('Invalid token type');
-    }
-    request.user = payload;
-
+    request.user = {
+      accountId: account.id,
+      email: account.email,
+      role: account.role ?? 'user',
+      tokenType: 'access',
+    } satisfies JwtPayload;
     return true;
   }
 }
