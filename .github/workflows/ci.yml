@@ -79,8 +79,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
 
       - name: Audit production dependencies
         run: pnpm security:audit
